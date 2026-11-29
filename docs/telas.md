@@ -154,7 +154,7 @@
 - Q5 informações adicionais: texto livre.
 - Idade: obter do perfil; se ausente, perguntar antes do resultado.
 - UI: progresso “1 de 5”, botão Continuar desabilitado até responder.
-- Ação: salvar rascunho em `AsyncStorage`.
+- Ação: salvar rascunho em `expo-secure-store`.
 
 ## T19 — Triagem: Processamento
 - Rota: `app/(app)/triagem/processamento.tsx`

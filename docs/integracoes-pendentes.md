@@ -66,11 +66,15 @@ export type ChatResposta = {
 ```ts
 const IA_URL = process.env.EXPO_PUBLIC_IA_URL ?? '';
 
-export async function analisarTriagem(payload: TriagemPayload): Promise<RecomendacaoIA> {
+export async function analisarTriagem(
+  payload: TriagemPayload,
+  token?: string | null,
+): Promise<RecomendacaoIA> {
   if (!IA_URL) return mockAnalisarTriagem(payload);
   return apiFetch<RecomendacaoIA>(IA_URL, {
     method: 'POST',
-    body: JSON.stringify(payload),
+    body: payload,
+    token,
   });
 }
 ```
