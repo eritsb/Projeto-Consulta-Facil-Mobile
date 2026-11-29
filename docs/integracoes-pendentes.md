@@ -87,3 +87,26 @@ export async function analisarTriagem(
 - [ ] Atualizar esta tabela (status: integrado).
 - [ ] Rodar lint/typecheck e testar o fluxo completo.
 - [ ] Nunca colocar chave de IA no app; ela deve ficar no backend.
+
+## P4 — Agendamentos, perfil e acessibilidade
+
+| Item | Situação | Dono | Observação |
+|---|---|---|---|
+| Reagendamento | Composto no app | P4 | `POST /agendamentos` e, só após sucesso, `PATCH /agendamentos/{id}/cancelar`. Não existe endpoint dedicado. |
+| Atualização imediata de nome/e-mail | Pendente | P1 | O `AuthContext` não expõe atualização de usuário. `salvarSessao` mantém a sessão, mas o cabeçalho só reflete ao reabrir o app. |
+| Aplicação global de fonte/contraste | Pendente | P1/P2 | Provider e aplicação em T23–T27 prontos em `src/acessibilidade`. Falta aplicar em `app/_layout.tsx` e nos componentes/tema do P2. |
+| Entradas de T23/T26 no Início | Pendente | P2 | `InicioTela` não tem atalhos para “Meus agendamentos” e “Perfil”. Acesso provisório: detalhes do próximo atendimento ou Perfil. |
+| Preferência de lembretes | Pronta no app | P3 | Persistida em `consultaFacil.preferencias` com o campo `lembretes`. O P3 consome ao agendar notificações. |
+| Privacidade | Texto estático | P4 | Não há endpoint nem configuração; a tela apenas informa. |
+
+Contrato da preferência persistida:
+
+```ts
+type Preferencias = {
+  escalaFonte: 'normal' | 'grande' | 'extra';
+  altoContraste: boolean;
+  lembretes: boolean;
+};
+```
+
+Chave do `AsyncStorage`: `consultaFacil.preferencias`.
