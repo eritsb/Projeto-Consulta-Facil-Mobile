@@ -1,7 +1,7 @@
 # Contrato da API — Consulta Fácil
 
-Base URL: `https://back-end-pi-ihs1.onrender.com`
-Swagger: `https://back-end-pi-ihs1.onrender.com/api-docs/`
+Base URL: `https://projeto-consulta-facil-backend.onrender.com`
+Swagger: `https://projeto-consulta-facil-backend.onrender.com/api-docs/`
 Formato: JSON. Erros: `{ "erro": "mensagem" }`.
 
 Rotas protegidas usam `Authorization: Bearer <token>`.

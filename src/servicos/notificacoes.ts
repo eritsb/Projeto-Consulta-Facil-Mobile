@@ -1,264 +1,152 @@
-import AsyncStorage from '@react-native-async-storage/async-storage';
-import {
-  AndroidImportance,
-  SchedulableTriggerInputTypes,
-  cancelScheduledNotificationAsync,
-  getPermissionsAsync,
-  requestPermissionsAsync,
-  scheduleNotificationAsync,
-  setNotificationChannelAsync,
-  setNotificationHandler,
-} from 'expo-notifications';
-import { Platform } from 'react-native';
+// Notificações. A API não tem endpoint de notificações: elas são montadas a partir dos dados
+// já carregados. "Lida ou não lida" fica salvo no aparelho (armazenamento.ts).
 
-import { apiFetch } from './api';
-import { NOTIFICACOES_URL, integracaoConfigurada } from './config';
-import type { Agendamento } from '../tipos/api';
+import type { ConsultaPaciente } from './paciente';
+import type { PainelProfissional } from './profissional';
+import { dataLocal, MESES_CURTOS, paraISO, rotuloDia } from './datas';
 
-export const notificacoesDisponiveis = integracaoConfigurada(NOTIFICACOES_URL);
-
-const CHAVE_AGENDADAS = 'consultaFacil.notificacoes.agendadas';
-const CANAL_ANDROID = 'consultas';
-const ANTECEDENCIA_MS = 24 * 60 * 60 * 1000;
-const ANTECEDENCIA_PROXIMA_MS = 60 * 60 * 1000;
-
-type LembreteAgendado = {
-  notificacaoId: string;
-  data: string;
-  hora: string;
+export type Notificacao = {
+  id: string;
+  icone: string;
+  titulo: string;
+  texto: string;
+  quando?: string;
+  lida?: boolean;
 };
 
-type MapaAgendados = Record<string, LembreteAgendado>;
+// Data/hora em que a notificação aconteceu -> "Agora", "2h atrás", "Ontem", "18 out"
+export function tempoRelativo(valor: string | null, agora = new Date()): string {
+  if (!valor) return '';
+  const momento = new Date(valor);
+  if (Number.isNaN(momento.getTime())) return '';
 
-export type ResultadoLembretes = {
-  ativo: boolean;
-  agendados: number;
-  mensagem: string;
-};
+  const minutos = Math.floor((agora.getTime() - momento.getTime()) / 60000);
+  if (minutos < 1) return 'Agora';
+  if (minutos < 60) return `${minutos} min atrás`;
 
-export async function registrarTokenPush(token: string): Promise<void> {
-  if (!notificacoesDisponiveis) return;
-  await apiFetch<void>(NOTIFICACOES_URL, { method: 'POST', body: { token } });
+  const horas = Math.floor(minutos / 60);
+  if (horas < 24) return `${horas}h atrás`;
+
+  const dias = Math.round((dataLocal(paraISO(agora)).getTime() - dataLocal(paraISO(momento)).getTime()) / 86400000);
+  if (dias <= 1) return 'Ontem';
+  return `${momento.getDate()} ${MESES_CURTOS[momento.getMonth()]}`;
 }
 
-export function lembretesLocaisDisponiveis(): boolean {
-  return Platform.OS !== 'web';
-}
+// ---------- Profissional ----------
+//   - Lembrete de agenda: há consultas hoje.
+//   - Nova consulta agendada: consulta futura com situação AGENDADO.
+//   - Consulta cancelada: consulta futura com situação CANCELADO.
+export function gerarNotificacoes(painel: PainelProfissional, hoje: string, horaAgora: string): Notificacao[] {
+  const agora = `${hoje} ${horaAgora}`;
+  const futuras = painel.agendamentos.filter((a) => a.data && `${a.data} ${a.hora}` >= agora);
+  const porHorario = (a: { data: string; hora: string }, b: { data: string; hora: string }) =>
+    `${a.data} ${a.hora}`.localeCompare(`${b.data} ${b.hora}`);
+  const lista: Notificacao[] = [];
 
-function configurarHandler() {
-  if (!lembretesLocaisDisponiveis()) return;
-
-  setNotificationHandler({
-    handleNotification: async () => ({
-      shouldShowBanner: true,
-      shouldShowList: true,
-      shouldPlaySound: false,
-      shouldSetBadge: false,
-    }),
-  });
-}
-
-async function garantirCanalAndroid(): Promise<void> {
-  if (Platform.OS !== 'android') return;
-
-  await setNotificationChannelAsync(CANAL_ANDROID, {
-    name: 'Lembretes de consulta',
-    description: 'Avisos sobre consultas agendadas no Consulta Fácil.',
-    importance: AndroidImportance.DEFAULT,
-    lightColor: '#0891b2',
-    vibrationPattern: [0, 250, 250, 250],
-    enableVibrate: true,
-    showBadge: true,
-  });
-}
-
-async function permissaoConcedida(): Promise<boolean> {
-  if (!lembretesLocaisDisponiveis()) return false;
-
-  const atual = await getPermissionsAsync();
-  return atual.granted;
-}
-
-export async function solicitarPermissaoLembretes(): Promise<boolean> {
-  if (!lembretesLocaisDisponiveis()) return false;
-
-  const atual = await getPermissionsAsync();
-  if (atual.granted) return true;
-  if (!atual.canAskAgain) return false;
-
-  const pedido = await requestPermissionsAsync();
-  return pedido.granted;
-}
-
-async function lerAgendados(): Promise<MapaAgendados> {
-  try {
-    const bruto = await AsyncStorage.getItem(CHAVE_AGENDADAS);
-    return bruto ? (JSON.parse(bruto) as MapaAgendados) : {};
-  } catch {
-    return {};
-  }
-}
-
-async function salvarAgendados(mapa: MapaAgendados): Promise<void> {
-  try {
-    await AsyncStorage.setItem(CHAVE_AGENDADAS, JSON.stringify(mapa));
-  } catch {
-    return;
-  }
-}
-
-function dataDaConsulta(agendamento: Agendamento): Date | null {
-  const [ano, mes, dia] = agendamento.data_consulta.slice(0, 10).split('-').map(Number);
-  const [hora, minuto] = agendamento.hora_consulta.slice(0, 5).split(':').map(Number);
-
-  if (!ano || !mes || !dia || Number.isNaN(hora) || Number.isNaN(minuto)) return null;
-
-  const data = new Date(ano, mes - 1, dia, hora, minuto);
-  return Number.isNaN(data.getTime()) ? null : data;
-}
-
-function consultaFutura(agendamento: Agendamento): boolean {
-  if (agendamento.status !== 'AGENDADO' && agendamento.status !== 'CONFIRMADO') return false;
-  const data = dataDaConsulta(agendamento);
-  if (!data) return false;
-  return data.getTime() > Date.now();
-}
-
-function calcularQuandoLembrar(consulta: Date): Date | null {
-  const agora = Date.now();
-  const antecedencia = new Date(consulta.getTime() - ANTECEDENCIA_MS);
-  if (antecedencia.getTime() > agora) return antecedencia;
-
-  const proxima = new Date(consulta.getTime() - ANTECEDENCIA_PROXIMA_MS);
-  if (proxima.getTime() > agora) return proxima;
-
-  return null;
-}
-
-async function cancelarLembrete(mapa: MapaAgendados, id: string): Promise<boolean> {
-  const item = mapa[id];
-  if (!item) return true;
-
-  try {
-    await cancelScheduledNotificationAsync(item.notificacaoId);
-    delete mapa[id];
-    return true;
-  } catch {
-    return false;
-  }
-}
-
-export async function agendarLembretesLocais(
-  consultas: Agendamento[],
-): Promise<ResultadoLembretes> {
-  if (!lembretesLocaisDisponiveis()) {
-    return {
-      ativo: false,
-      agendados: 0,
-      mensagem: 'Lembretes locais não estão disponíveis na versão web. Acompanhe seus avisos aqui.',
-    };
+  const hojeAtivas = painel.agendamentos.filter((a) => a.data === hoje && a.status !== 'CANCELADO').sort(porHorario);
+  if (hojeAtivas.length > 0) {
+    const n = hojeAtivas.length;
+    lista.push({
+      id: `lembrete-${hoje}`,
+      icone: '🔔',
+      titulo: 'Lembrete de agenda',
+      texto: `Você possui ${n} ${n === 1 ? 'consulta' : 'consultas'} hoje. Primeira às ${hojeAtivas[0].hora}.`,
+      quando: 'Hoje',
+    });
   }
 
-  const permitido = await solicitarPermissaoLembretes();
-  if (!permitido) {
-    return {
-      ativo: false,
-      agendados: 0,
-      mensagem:
-        'Não foi possível ativar os lembretes. Verifique a permissão de notificações do aparelho.',
-    };
-  }
+  futuras
+    .filter((a) => a.status === 'CANCELADO')
+    .sort(porHorario)
+    .forEach((a) =>
+      lista.push({
+        id: `cancelada-${a.id}`,
+        icone: '❌',
+        titulo: 'Consulta cancelada',
+        texto: `A consulta de ${a.pacienteNome} de ${rotuloDia(a.data, hoje)} às ${a.hora} foi cancelada.`,
+        quando: tempoRelativo(a.atualizadoEm ?? a.criadoEm),
+      }),
+    );
 
-  configurarHandler();
-  await garantirCanalAndroid();
+  futuras
+    .filter((a) => a.status === 'AGENDADO')
+    .sort(porHorario)
+    .forEach((a) =>
+      lista.push({
+        id: `nova-${a.id}`,
+        icone: '📅',
+        titulo: 'Nova consulta agendada',
+        texto: `${a.pacienteNome} — ${rotuloDia(a.data, hoje)} às ${a.hora}`,
+        quando: tempoRelativo(a.criadoEm),
+      }),
+    );
 
-  const mapa = await lerAgendados();
-  const futuras = new Map<string, Agendamento>();
+  return lista.slice(0, 30);
+}
 
-  consultas.forEach((agendamento) => {
-    if (consultaFutura(agendamento)) {
-      futuras.set(String(agendamento.id_agendamento), agendamento);
-    }
-  });
+// ---------- Paciente ----------
+//   - Consulta confirmada: o profissional confirmou uma consulta futura.
+//   - Lembrete de consulta: a consulta acontece em até N dias (N vem de Perfil > Configurações).
+//   - Consulta cancelada: cancelamentos de consultas recentes ou futuras.
+function dataHora(consulta: ConsultaPaciente): Date | null {
+  if (!consulta.dataISO || !consulta.hora) return null;
+  const [ano, mes, dia] = consulta.dataISO.split('-').map(Number);
+  const [h, m] = consulta.hora.split(':').map(Number);
+  return new Date(ano, mes - 1, dia, h, m);
+}
 
-  for (const id of Object.keys(mapa)) {
-    if (!futuras.has(id)) await cancelarLembrete(mapa, id);
-  }
+export function gerarNotificacoesPaciente(
+  consultas: ConsultaPaciente[],
+  lembreteDias: number,
+  agora = new Date(),
+): Notificacao[] {
+  const hoje = paraISO(agora);
+  const limite = new Date(agora.getFullYear(), agora.getMonth(), agora.getDate() + lembreteDias, 23, 59, 59);
+  const semana = new Date(agora.getFullYear(), agora.getMonth(), agora.getDate() - 7);
+  const lista: (Notificacao & { ordem: number })[] = [];
 
-  let agendados = 0;
+  consultas.forEach((consulta) => {
+    const quando = dataHora(consulta);
+    if (!quando) return;
+    const futura = quando >= agora;
+    const dia = rotuloDia(consulta.dataISO, hoje);
+    const resumo = `${consulta.nome} · ${consulta.especialidade}`;
 
-  for (const [id, agendamento] of futuras) {
-    const consulta = dataDaConsulta(agendamento);
-    if (!consulta) continue;
-
-    const existente = mapa[id];
-    const quando = calcularQuandoLembrar(consulta);
-
-    if (!quando) {
-      if (existente) delete mapa[id];
-      continue;
+    if (consulta.statusApi === 'CANCELADO') {
+      if (quando >= semana) {
+        lista.push({
+          id: `cancelada-${consulta.id}`,
+          ordem: quando.getTime(),
+          icone: '❌',
+          titulo: 'Consulta cancelada',
+          texto: `A consulta com ${resumo} de ${dia} às ${consulta.hora} foi cancelada.`,
+        });
+      }
+      return;
     }
 
-    if (
-      existente &&
-      existente.data === agendamento.data_consulta &&
-      existente.hora === agendamento.hora_consulta
-    ) {
-      agendados += 1;
-      continue;
-    }
+    if (!futura || consulta.statusApi === 'REALIZADO') return;
 
-    if (existente) {
-      const cancelado = await cancelarLembrete(mapa, id);
-      if (!cancelado) continue;
-    }
-
-    try {
-      const notificacaoId = await scheduleNotificationAsync({
-        content: {
-          title: 'Lembrete de consulta',
-          body: 'Você tem uma consulta agendada. Abra o app para ver os detalhes.',
-          data: { id_agendamento: agendamento.id_agendamento },
-        },
-        trigger: {
-          type: SchedulableTriggerInputTypes.DATE,
-          date: quando,
-          channelId: CANAL_ANDROID,
-        },
+    if (quando <= limite) {
+      lista.push({
+        id: `lembrete-${consulta.id}-${consulta.dataISO}-${consulta.hora}`,
+        ordem: quando.getTime(),
+        icone: '🔔',
+        titulo: 'Lembrete de consulta',
+        texto: `Você tem consulta ${dia} às ${consulta.hora}: ${resumo}.`,
       });
-
-      mapa[id] = {
-        notificacaoId,
-        data: agendamento.data_consulta,
-        hora: agendamento.hora_consulta,
-      };
-      agendados += 1;
-    } catch {
-      continue;
     }
-  }
 
-  await salvarAgendados(mapa);
+    if (consulta.statusApi === 'CONFIRMADO') {
+      lista.push({
+        id: `confirmada-${consulta.id}-${consulta.dataISO}-${consulta.hora}`,
+        ordem: quando.getTime() + 1,
+        icone: '✅',
+        titulo: 'Consulta confirmada',
+        texto: `Sua consulta com ${resumo} foi confirmada para ${dia} às ${consulta.hora}.`,
+      });
+    }
+  });
 
-  if (agendados === 0) {
-    return {
-      ativo: true,
-      agendados,
-      mensagem: 'Você não tem consultas futuras para lembrar agora.',
-    };
-  }
-
-  return {
-    ativo: true,
-    agendados,
-    mensagem: `Lembretes ativados para ${agendados} ${
-      agendados === 1 ? 'consulta futura' : 'consultas futuras'
-    }.`,
-  };
-}
-
-export async function sincronizarLembretesAtivos(consultas: Agendamento[]): Promise<void> {
-  if (!lembretesLocaisDisponiveis()) return;
-  if (!(await permissaoConcedida())) return;
-  await agendarLembretesLocais(consultas);
+  return lista.sort((a, b) => a.ordem - b.ordem);
 }

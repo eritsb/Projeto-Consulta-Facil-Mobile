@@ -1,7 +1,7 @@
 # QA manual — P4 (agendamentos, perfil e acessibilidade)
 
 Roteiro para validar T23–T27 no app Expo. Não existe `npm test` no projeto;
-a validação é manual, com backend real (`https://back-end-pi-ihs1.onrender.com`).
+a validação é manual, com backend real (`https://projeto-consulta-facil-backend.onrender.com`).
 
 ## Preparação
 
@@ -27,9 +27,9 @@ o app redireciona para boas-vindas.
 
 Rota: `app/(app)/agendamentos/index.tsx`
 
-1. A partir do card “Próximo atendimento” no Início, abra os detalhes e toque
-   em “Ver todos os meus agendamentos”. Alternativamente, no Perfil, toque em
-   “Meus agendamentos”.
+1. No Início, toque em “Meus agendamentos”. Também é possível abrir pelo card
+   “Próximo atendimento” → detalhes → “Ver todos os meus agendamentos”, ou pelo
+   Perfil → “Meus agendamentos”.
 2. Confira as abas “Próximos”, “Realizados”, “Cancelados” e “Todos”.
 3. Em “Próximos”, confirme a ordem do mais próximo para o mais distante.
 4. Em “Todos”, confirme que os próximos vêm primeiro e os demais em ordem
@@ -209,19 +209,14 @@ protegidas bloqueadas.
 
 ## Limitações conhecidas
 
-- **Acessibilidade global:** fonte e contraste são aplicados nas telas do P4
-  (T23–T27). Cabeçalho, componentes do P2 e demais telas ainda usam o tema
-  fixo. A aplicação global depende de alinhamento com P1 (`app/_layout.tsx`) e
-  P2 (`src/componentes`, `src/tema`).
-- **Nome/e-mail no cabeçalho:** o `AuthContext` não expõe atualização de
-  usuário. A sessão salva é atualizada com `salvarSessao`, mas o cabeçalho só
-  reflete a mudança ao reabrir o app. Depende de ajuste do P1.
-- **Entradas de T23/T26 no Início:** o `InicioTela` (P2) não tem atalhos.
-  Enquanto isso, o acesso é: Início → card do próximo atendimento → detalhes →
-  “Ver todos os meus agendamentos” → Perfil; ou Perfil → “Meus agendamentos”.
+- **Acessibilidade global:** o `PreferenciasProvider` está no layout raiz, mas
+  fonte e contraste continuam aplicados apenas nas telas do P4 (T23–T27).
+  Cabeçalho, componentes do P2 e telas P3 ainda usam o tema fixo. A aplicação
+  global depende de alinhamento com P2 (`src/componentes`, `src/tema`) e P3.
 - **Reagendamento:** não existe endpoint dedicado. O app compõe
   `POST /agendamentos` + `PATCH /agendamentos/{id}/cancelar`. Se o cancelamento
-  falhar depois da criação, o novo é mantido e o antigo continua ativo.
+  falhar depois da criação, o novo é mantido e o antigo continua ativo; um 409
+  só é tratado como sucesso após confirmar que o antigo está `CANCELADO`.
 - **Telefone:** ao apagar o campo, o app envia string vazia para o backend.
   Se o backend rejeitar, a mensagem de erro é exibida e nada é alterado.
 - **Privacidade:** texto estático; não há endpoint nem tela de configuração.

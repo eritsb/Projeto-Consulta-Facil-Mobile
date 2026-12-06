@@ -1,10 +1,12 @@
+// Sessão salva no aparelho (SecureStore no celular, localStorage no navegador),
+// para não precisar entrar de novo toda vez que o app abre. O token vale 8 horas.
+
 import * as SecureStore from 'expo-secure-store';
 import { Platform } from 'react-native';
 
-import type { Usuario } from '../tipos/api';
+import { tokenExpirado, type Usuario } from './autenticacao';
 
-const CHAVE_TOKEN = 'consultaFacil.token';
-const CHAVE_USUARIO = 'consultaFacil.usuario';
+const CHAVE_SESSAO = 'consultaFacil.sessao';
 
 type ArmazenamentoWeb = {
   getItem: (chave: string) => string | null;
@@ -25,9 +27,7 @@ async function definir(chave: string, valor: string): Promise<void> {
 }
 
 async function obter(chave: string): Promise<string | null> {
-  if (Platform.OS === 'web') {
-    return armazenamentoWeb()?.getItem(chave) ?? null;
-  }
+  if (Platform.OS === 'web') return armazenamentoWeb()?.getItem(chave) ?? null;
   return SecureStore.getItemAsync(chave);
 }
 
@@ -39,23 +39,34 @@ async function remover(chave: string): Promise<void> {
   await SecureStore.deleteItemAsync(chave);
 }
 
-export async function salvarSessao(token: string, usuario: Usuario): Promise<void> {
-  await definir(CHAVE_TOKEN, token);
-  await definir(CHAVE_USUARIO, JSON.stringify(usuario));
+export async function salvarSessao(usuario: Usuario): Promise<void> {
+  try {
+    await definir(CHAVE_SESSAO, JSON.stringify(usuario));
+  } catch {
+    // sem armazenamento: a sessão vale só enquanto o app estiver aberto
+  }
 }
 
-export async function lerSessao(): Promise<{ token: string; usuario: Usuario } | null> {
+// Devolve a sessão salva, ou null se não houver ou se o token já venceu
+export async function lerSessao(): Promise<Usuario | null> {
   try {
-    const token = await obter(CHAVE_TOKEN);
-    const usuario = await obter(CHAVE_USUARIO);
-    if (!token || !usuario) return null;
-    return { token, usuario: JSON.parse(usuario) as Usuario };
+    const texto = await obter(CHAVE_SESSAO);
+    if (!texto) return null;
+    const usuario = JSON.parse(texto) as Usuario;
+    if (!usuario?.perfil || !usuario.token || tokenExpirado(usuario.token)) {
+      await remover(CHAVE_SESSAO);
+      return null;
+    }
+    return usuario;
   } catch {
     return null;
   }
 }
 
 export async function limparSessao(): Promise<void> {
-  await remover(CHAVE_TOKEN);
-  await remover(CHAVE_USUARIO);
+  try {
+    await remover(CHAVE_SESSAO);
+  } catch {
+    // nada a fazer
+  }
 }

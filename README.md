@@ -12,8 +12,8 @@ código, mas dependem de endpoints que ainda serão criados no backend.
 - Expo SDK 58 + React Native 0.88
 - TypeScript (strict)
 - Expo Router (rotas em `app/`)
-- Backend REST: `https://back-end-pi-ihs1.onrender.com`
-- Swagger: `https://back-end-pi-ihs1.onrender.com/api-docs/`
+- Backend REST: `https://projeto-consulta-facil-backend.onrender.com`
+- Swagger: `https://projeto-consulta-facil-backend.onrender.com/api-docs/`
 
 ## Requisitos
 
@@ -58,7 +58,7 @@ Para abrir no navegador: `npm run web`.
 Copie `.env.example` para `.env` e ajuste se necessário:
 
 ```env
-EXPO_PUBLIC_API_URL=https://back-end-pi-ihs1.onrender.com
+EXPO_PUBLIC_API_URL=https://projeto-consulta-facil-backend.onrender.com
 EXPO_PUBLIC_IA_URL=
 EXPO_PUBLIC_TRIAGEM_URL=
 EXPO_PUBLIC_NOTIFICACOES_URL=

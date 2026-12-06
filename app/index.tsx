@@ -1,28 +1,13 @@
 import { Redirect } from 'expo-router';
-import { ActivityIndicator, StyleSheet, View } from 'react-native';
 
+import { TelaCarregando } from '../src/componentes/navegacao';
 import { useAuth } from '../src/contexto/AuthContext';
-import { cores } from '../src/tema/cores';
+import { rotaInicialDoPerfil } from '../src/contexto/rotas';
 
-export default function Splash() {
-  const { carregando, usuario } = useAuth();
-
-  if (carregando) {
-    return (
-      <View style={estilos.container}>
-        <ActivityIndicator size="large" color={cores.primaria} />
-      </View>
-    );
-  }
-
-  return <Redirect href={usuario ? '/(app)/inicio' : '/(auth)/boas-vindas'} />;
+// Decide a primeira tela: boas-vindas (sem sessão) ou o início do perfil logado.
+export default function Entrada() {
+  const { usuario, carregando } = useAuth();
+  if (carregando) return <TelaCarregando />;
+  if (!usuario) return <Redirect href="/boas-vindas" />;
+  return <Redirect href={rotaInicialDoPerfil(usuario.perfil)} />;
 }
-
-const estilos = StyleSheet.create({
-  container: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: cores.fundo,
-  },
-});

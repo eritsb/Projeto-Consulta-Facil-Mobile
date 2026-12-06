@@ -2,7 +2,7 @@ function normalizarUrl(valor: string | undefined): string {
   return (valor ?? '').trim().replace(/\/+$/, '');
 }
 
-export const API_URL = normalizarUrl(process.env.EXPO_PUBLIC_API_URL) || 'https://back-end-pi-ihs1.onrender.com';
+export const API_URL = normalizarUrl(process.env.EXPO_PUBLIC_API_URL) || 'https://projeto-consulta-facil-backend.onrender.com';
 
 export const IA_URL = normalizarUrl(process.env.EXPO_PUBLIC_IA_URL);
 export const TRIAGEM_URL = normalizarUrl(process.env.EXPO_PUBLIC_TRIAGEM_URL);
