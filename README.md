@@ -1,27 +1,103 @@
 # Consulta Fácil Mobile
 
-App mobile (React Native + Expo) do projeto Consulta Fácil.
+App mobile do **Consulta Fácil**, feito em **React Native + Expo**, para rodar no
+**Expo Go**. Ele reúne em um só aplicativo as três áreas da plataforma:
 
-O app permite que pacientes encontrem especialidades, clínicas e profissionais,
-agendem consultas e acompanhem seus atendimentos. A triagem com IA, as
-notificações e a recuperação de senha já têm contrato e espaço reservados no
-código, mas dependem de endpoints que ainda serão criados no backend.
+- **Paciente**: encontra especialidades, clínicas e profissionais, agenda,
+  remarca e cancela consultas e conversa com o assistente de pré-triagem com IA.
+- **Profissional**: acompanha a agenda do dia, as consultas e os próprios
+  horários de atendimento.
+- **Administrador**: acompanha os números da plataforma, exporta relatórios e
+  gerencia clínicas, equipe e especialidades.
+
+O visual, os textos e as regras seguem a versão web do projeto
+([Projeto-Consulta-Facil-Frontend](https://github.com/felipemitchell/Projeto-Consulta-Facil-Frontend)),
+e todos os dados vêm do backend
+([Projeto-Consulta-Facil-Backend](https://github.com/eritsb/Projeto-Consulta-Facil-Backend)).
 
 ## Stack
 
-- Expo SDK 58 + React Native 0.88
-- TypeScript (strict)
-- Expo Router (rotas em `app/`)
-- Backend REST: `https://projeto-consulta-facil-backend.onrender.com`
-- Swagger: `https://projeto-consulta-facil-backend.onrender.com/api-docs/`
+| Tecnologia | Uso |
+|---|---|
+| Expo SDK 58 + React Native 0.88 | base do app (roda no Expo Go) |
+| TypeScript (strict) | todo o código em `.ts` / `.tsx` |
+| Expo Router | navegação por arquivos em `app/` |
+| expo-audio | gravação do relato em áudio |
+| expo-secure-store | sessão (token) guardada com segurança |
+| expo-file-system + expo-sharing | relatório `.xlsx` do administrador |
+| expo-linear-gradient | gradientes do layout |
 
-## Requisitos
+- Backend: `https://projeto-consulta-facil-backend.onrender.com`
+- Documentação da API (Swagger): `https://projeto-consulta-facil-backend.onrender.com/api-docs/`
 
-- Node.js 22+
-- npm
-- App Expo Go no celular ou emulador Android/iOS
+## Funcionalidades
+
+### Acesso
+
+- Boas-vindas, login único para os três perfis, cadastro de paciente e
+  recuperação de senha.
+- Depois do login, cada perfil vai direto para a sua área; rotas de outro
+  perfil redirecionam para a área certa.
+- Sessão salva no aparelho; token expirado volta para o login.
+
+### Paciente
+
+- **Início**: próxima consulta, atalhos e acesso à pré-triagem.
+- **Novo agendamento**: especialidade → clínica → profissional → data →
+  horário → revisão, com `POST /agendamentos`.
+- **Agendamentos e histórico**: filtros, detalhes, remarcação e cancelamento.
+- **Perfil**: edição dos dados, troca de senha e preferências de
+  acessibilidade (alto contraste e tamanho da fonte).
+- **Notificações**: lembretes e avisos gerados a partir das consultas.
+
+### Assistente Consulta Fácil (IA)
+
+Chat com o assistente virtual, no lugar das perguntas por escrito da
+pré-triagem:
+
+- **Conversa livre** respondida pela IA do backend (`POST /triagens/chat`),
+  que orienta qual especialidade procurar, com botão para agendar.
+- **Pré-triagem guiada** em cartões dentro do chat: sintomas, parte do corpo,
+  há quanto tempo, **nível de dor de 1 a 5** e faixa etária (calculada pela
+  data de nascimento do cadastro). A análise é feita em `POST /triagens`, que
+  devolve a especialidade sugerida, a confiança e a justificativa.
+- **Áudio**: o paciente fala o que está sentindo e o texto é transcrito em
+  `POST /audio/transcrever`.
+- **Atalhos**: agendar consulta, ver minhas consultas, encontrar clínica e
+  orientação de saúde.
+- Alerta e atalho para o **SAMU (192)** em sinais de emergência.
+
+> A orientação do assistente não é diagnóstico e não substitui a avaliação de
+> um profissional de saúde.
+
+### Profissional
+
+- **Início**: resumo do dia, próxima consulta e notificações.
+- **Agenda**: calendário com os dias que têm consulta ou horário livre.
+- **Horários**: adicionar, editar e excluir a própria disponibilidade.
+- **Consultas**: lista com filtros e detalhes de cada atendimento.
+- **Perfil**: dados profissionais (campos bloqueados com 🔒), telefone e e-mail.
+
+### Administrador
+
+- **Início**: totais da plataforma, atividade recente e **relatório `.xlsx`**
+  por período (7 dias, mês atual ou personalizado).
+- **Clínicas**: cadastrar, editar, ativar e desativar.
+- **Equipe**: cadastrar e editar profissionais e montar a **grade semanal de
+  disponibilidade** (próximas 4 semanas).
+- **Especialidades**: cadastrar, editar, ativar e desativar.
+
+### Acessibilidade
+
+- `accessibilityLabel` e `accessibilityRole` nos elementos interativos.
+- Áreas de toque de pelo menos 44 px.
+- Status sempre com texto ou símbolo além da cor.
+- Tema de alto contraste e ajuste do tamanho da fonte.
+- Botão voltar do Android fecha formulários e janelas antes de sair da tela.
 
 ## Rodando no Expo Go
+
+Requisitos: Node.js 22+, npm e o app **Expo Go (SDK 58)** no celular.
 
 ```bash
 npm install
@@ -30,32 +106,22 @@ npx expo start
 ```
 
 1. Abra o **Expo Go** no celular.
-2. Escaneie o QR code exibido no terminal.
-   - Android: pelo próprio Expo Go.
-   - iOS: pela câmera do celular.
-3. Faça login ou crie uma conta para testar o fluxo de autenticação.
+2. Escaneie o QR code do terminal (Android pelo Expo Go, iOS pela câmera).
+3. Entre com uma conta ou crie um cadastro de paciente.
 
-Se o celular e o computador não estiverem na mesma rede, use:
+Se o celular e o computador não estiverem na mesma rede:
 
 ```bash
 npm run start:tunnel
 ```
 
-Todos os módulos nativos usados estão incluídos no Expo Go do SDK 58:
-`expo-secure-store`, `expo-notifications`, `expo-audio`, `expo-asset`,
-`@react-native-async-storage/async-storage`, `react-native-reanimated`,
-`react-native-worklets`, `react-native-safe-area-context` e
-`react-native-screens`.
+Para uma prévia no navegador: `npm run web` (gravação de áudio e
+compartilhamento de arquivos funcionam melhor no celular).
 
-> Push remoto não é suportado no Expo Go a partir do SDK 53. Para testar push,
-> será necessário um development build. Notificações locais seguem funcionando
-> no Expo Go.
-
-Para abrir no navegador: `npm run web`.
+> Push remoto não funciona no Expo Go a partir do SDK 53; para isso é
+> necessário um development build.
 
 ## Variáveis de ambiente
-
-Copie `.env.example` para `.env` e ajuste se necessário:
 
 ```env
 EXPO_PUBLIC_API_URL=https://projeto-consulta-facil-backend.onrender.com
@@ -65,177 +131,92 @@ EXPO_PUBLIC_NOTIFICACOES_URL=
 EXPO_PUBLIC_RECUPERACAO_URL=
 ```
 
-As variáveis vazias ativam o fallback local/mock. Nunca commite o `.env`.
+Só `EXPO_PUBLIC_API_URL` é usada hoje; sem ela, o app usa o endereço acima.
+Nunca commite o `.env`.
 
 ## Scripts
 
-```bash
-npm run lint
-npm run typecheck
-npm run doctor
-```
+| Comando | O que faz |
+|---|---|
+| `npm start` | inicia o Expo |
+| `npm run start:tunnel` | inicia o Expo com túnel (redes diferentes) |
+| `npm run web` | abre a prévia no navegador |
+| `npm run lint` | ESLint |
+| `npm run typecheck` | checagem de tipos do TypeScript |
+| `npm run doctor` | `expo-doctor` (compatibilidade com o SDK) |
+
+Dependências nativas sempre com `npx expo install <pacote>`.
 
 ## Estrutura
 
 ```text
-app/                  rotas (Expo Router)
-  (auth)/             boas-vindas, login, cadastro, recuperação
-  (app)/              área autenticada
+app/                      rotas (Expo Router), só reexportam as telas
+  (auth)/                 boas-vindas, login, cadastro, recuperação
+  paciente/               início, agendamentos, histórico, perfil,
+                          notificações, novo agendamento, pré-triagem,
+                          assistente, consulta/[id], reagendar/[id]
+  profissional/           início, agenda, horários, consultas, perfil, detalhes
+  admin/                  início, clínicas, equipe, especialidades
 src/
-  contexto/           AuthContext
-  servicos/           cliente HTTP, serviços e mocks
-  componentes/        design system reutilizável (P2)
-  telas/              telas por domínio
-    inicio/           T07 — Início (P2)
-    busca/            T08 — Busca (P2)
-    agendamento/      T09–T15 — fluxo de agendamento (P2)
-    historico/        T16 — Histórico (P2)
-  tema/               cores, tipografia, espaçamentos, raios e sombras
-  tipos/              tipos compartilhados
-  utilitarios/        formatadores e validadores
-docs/                 telas, contrato da API e integrações pendentes
+  componentes/            botões, campos, folhas, abas, cartões, notificações
+  contexto/               AuthContext, PacienteContext, ProfissionalContext e
+                          AreaProtegida (rotas por perfil)
+  servicos/               chamadas à API e regras de dados
+    http.ts               cliente HTTP
+    config.ts             URLs via EXPO_PUBLIC_*
+    triagem.ts            chat com IA, pré-triagem e transcrição
+  telas/                  telas por perfil: auth/, paciente/, profissional/, admin/
+  tema/                   cores, alto contraste, tamanho da fonte e estilos
+docs/                     telas, contrato da API, integrações e QA
 ```
 
-## P2 — Design System, Início, Busca, Agendamento e Histórico
+Regras de camada: telas não chamam `fetch` diretamente (sempre por
+`src/servicos`), URLs vêm de `config.ts` e toda tela cobre carregando, erro,
+vazio e sucesso. Detalhes em `AGENTS.md`.
 
-Responsável: Kennedy Veras (GitHub: [@Kverasz](https://github.com/Kverasz)).
-Branch: `feat/design-busca-agendamento-Kverasz`.
+## Endpoints usados
 
-### Entregas
-
-- **Tema e design system**: tokens de tipografia e sombras em `src/tema/` e
-  componentes reutilizáveis em `src/componentes/` (Botão, Campo, Card,
-  Cabeçalho, Progresso, Toast, Modal, estados de loading/erro/vazio, Etiqueta,
-  cartões de especialidade/clínica/profissional/agendamento e abas).
-- **T07 Início** (`app/(app)/inicio.tsx`): saudação, próximo atendimento,
-  “Preciso de atendimento”, “Já sei o que preciso”, atalhos de especialidades
-  e botão de notificações.
-- **T08 Busca** (`app/(app)/busca.tsx`): busca com debounce e abas
-  Especialidades / Clínicas / Profissionais.
-- **T09–T15 Agendamento** (`app/(app)/agendamento/`): Especialidade → Clínica →
-  Profissional → Data → Horário → Revisão → Sucesso, com `POST /agendamentos`.
-- **T16 Histórico** (`app/(app)/historico.tsx`): consultas passadas/canceladas
-  com filtro por período.
-- **Integração**: `src/servicos/catalogo.ts` e `src/servicos/agendamentos.ts`.
-  IDs retornados pela API como string são normalizados no app.
-- **Parâmetros de triagem (P3)**: as telas de agendamento aceitam
-  `especialidadeId`/`especialidadeNome` e os demais parâmetros do fluxo para
-  pré-seleção vinda da triagem ou de um resultado de busca.
-
-### Rotas do fluxo
-
-| Tela | Rota |
+| Área | Endpoints |
 |---|---|
-| T07 — Início | `/(app)/inicio` |
-| T08 — Busca | `/(app)/busca` |
-| T09 — Especialidade | `/(app)/agendamento/especialidade` |
-| T10 — Clínica | `/(app)/agendamento/clinica` |
-| T11 — Profissional | `/(app)/agendamento/profissional` |
-| T12 — Data | `/(app)/agendamento/data` |
-| T13 — Horário | `/(app)/agendamento/horario` |
-| T14 — Revisão | `/(app)/agendamento/revisao` |
-| T15 — Sucesso | `/(app)/agendamento/sucesso` |
-| T16 — Histórico | `/(app)/historico` |
+| Acesso | `POST /auth/login`, `GET /auth/perfil`, `POST /pacientes` |
+| Catálogo | `GET /especialidades`, `/clinicas`, `/profissionais`, `/disponibilidades` |
+| Paciente | `GET/PUT /pacientes/{id}`, `GET /agendamentos/paciente/{id}`, `POST /agendamentos`, `PATCH /agendamentos/{id}/cancelar` (remarcar = novo agendamento + cancelamento do anterior) |
+| Assistente | `POST /triagens/chat`, `POST /triagens`, `GET /triagens/me`, `POST /audio/transcrever` |
+| Profissional | `GET /profissionais/{id}`, `PUT /profissionais/{id}`, `GET /disponibilidades/profissional/{id}`, `POST /disponibilidades`, `DELETE /disponibilidades/{id}` |
+| Administrador | cadastro e edição de `/clinicas`, `/profissionais` e `/especialidades`; `POST`/`DELETE` de `/disponibilidades`; leitura de `/pacientes`, `/administradores` e `/agendamentos` |
 
-O estado do fluxo fica em `src/telas/agendamento/contexto.tsx`; a passagem de
-parâmetros entre telas e a hidratação inicial ficam em
-`src/telas/agendamento/parametros.ts`.
+## Limitações atuais do backend
 
-### Estados e acessibilidade
+- **Profissional e consultas**: o backend ainda não tem rota para o
+  profissional listar as próprias consultas (`GET /agendamentos` é só do
+  administrador). Nesse caso o app mostra as consultas a partir dos horários
+  reservados, sem o nome do paciente e sem os botões de confirmar/cancelar.
+- **Recuperação de senha**: `POST /recuperar-senha` ainda não existe.
+- **Notificações**: o app gera os avisos a partir das consultas; as rotas
+  `/notificacoes` do backend ainda não estão integradas.
 
-- Toda tela cobre loading, erro, vazio e sucesso, com ação de “Tentar
-  novamente” quando aplicável.
-- Uso de `accessibilityLabel`, `accessibilityRole`, estados selecionado/
-  desabilitado e áreas de toque de pelo menos 44 px.
-- Status e horários usam texto e símbolo além da cor (por exemplo,
-  “Disponível”, “Indisponível” e “Cancelado”).
-
-### Como validar o P2
-
-```bash
-npm install
-npm run lint
-npm run typecheck
-npm run build:web
-npx expo start
-```
-
-Fluxo manual:
-
-1. Entrar com um paciente.
-2. Início → “Já sei o que preciso” → Especialidade → Clínica → Profissional →
-   Data → Horário → Revisão → Sucesso.
-3. Em Busca, testar as três abas e iniciar o agendamento por um resultado.
-4. Conferir o próximo atendimento na Início e filtrar o Histórico por período.
-
-### Pendências e limites desta fase
-
-- “Preciso de atendimento” abre `/(app)/triagem` (P3) e “Ver agendamento”/cards
-  abrem `/(app)/agendamentos/[id]` (P4); essas rotas pertencem às fases
-  correspondentes.
-- O botão de notificações exibe um aviso provisório até a T22 (P3) existir.
-- O backend aplica apenas um filtro por vez em `/profissionais`; a combinação
-  clínica + especialidade é feita no app.
-- O projeto ainda não possui suíte de testes automatizados.
+Mais detalhes em `docs/integracoes-pendentes.md`.
 
 ## Documentação
 
-- `docs/telas.md`: especificação das telas T01–T27.
+- `docs/telas.md`: especificação das telas.
 - `docs/api.md`: contrato dos endpoints do backend.
-- `docs/integracoes-pendentes.md`: o que falta no backend e como integrar.
-- `AGENTS.md`: regras para pessoas e agentes de IA.
+- `docs/integracoes-pendentes.md`: o que já está integrado e o que falta.
+- `docs/qa.md`: roteiro de testes.
+- `AGENTS.md`: regras para quem contribui.
 - `CONTRIBUTING.md`: fluxo de branches, commits e PRs.
 
 ## Time
 
 O projeto é dividido entre quatro pessoas (P1–P4). Cada uma trabalha em uma
-branch `feat/...` e abre PR para `main`; ninguém faz push direto na `main` nem
-faz merge sem revisão.
+branch `feat/...` e abre PR para `main`.
 
-## O que foi feito nesta branch (`feat/infra-auth-eritsb`)
+| Papel | Responsável |
+|---|---|
+| P1 — Infraestrutura, autenticação, serviços e integração | Ericha Barbosa ([@eritsb](https://github.com/eritsb)) |
+| P2 — Design system, início, busca, agendamento e histórico | Kennedy Veras ([@Kverasz](https://github.com/Kverasz)) |
+| Referência web | [@felipemitchell](https://github.com/felipemitchell) |
 
-Esta branch entrega a base do app e a fundação que as demais pessoas vão usar.
+## Licença
 
-### Base e qualidade
-
-- [x] Projeto Expo SDK 58 + React Native 0.88 + TypeScript strict.
-- [x] Expo Router com rotas em `app/`.
-- [x] ESLint, scripts de lint/typecheck/doctor e CI no GitHub Actions.
-- [x] `app.json`, `eas.json`, `.env.example` e `.gitignore`.
-
-### Autenticação e sessão
-
-- [x] Telas T01–T06 (splash, boas-vindas, login, cadastro, recuperação e
-  confirmação).
-- [x] `AuthContext` com login, cadastro, logout e restauração de sessão.
-- [x] Token e usuário persistidos com `expo-secure-store`.
-- [x] Componentes de auth reutilizáveis em `src/telas/auth/componentes/`.
-
-### Serviços e integrações
-
-- [x] Cliente HTTP com tratamento de erros em `src/servicos/api.ts`.
-- [x] Serviços de auth, pacientes, catálogo e agendamentos.
-- [x] Contratos e mocks de IA, triagem e notificações para o P3.
-- [x] Recuperação de senha com fallback enquanto o backend não tem o endpoint.
-- [x] URLs configuráveis por `EXPO_PUBLIC_*`.
-
-### Documentação
-
-- [x] `docs/telas.md`, `docs/api.md`, `docs/integracoes-pendentes.md` e
-  `docs/checklist.md`.
-- [x] `AGENTS.md`, `CONTRIBUTING.md`, template de PR e CODEOWNERS.
-
-### Validação
-
-- [x] `npm run lint`
-- [x] `npm run typecheck`
-- [x] `npx expo-doctor` (20/20)
-- [x] Bundle Android/Hermes gerado para Expo Go
-
-### Pendências do P1
-
-- [ ] Inicializar o EAS com a conta Expo e gerar o `projectId`.
-- [ ] Trocar os `@eritsb` do `.github/CODEOWNERS` pelos usuários reais.
-
-A tela `app/(app)/inicio.tsx` está como placeholder para o P2. As demais telas
-e fluxos seguem a divisão de `docs/checklist.md`.
+Distribuído sob a licença descrita em `LICENSE`.
