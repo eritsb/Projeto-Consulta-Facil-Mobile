@@ -26,7 +26,7 @@ depende delas ainda.
 | Pré-triagem guiada (sintomas, local, duração, nível de dor 1–5, faixa etária) | `analisarTriagem` (`POST /triagens`) | **integrado**: a IA sugere a especialidade e o backend grava a recomendação |
 | Transcrição de áudio | `transcreverAudio` (`POST /audio/transcrever`, campo `audio`) | **integrado** no microfone do chat e na tela "Falar sobre o que estou sentindo" |
 | Histórico de triagens | `listarMinhasTriagens` (`GET /triagens/me`) | serviço pronto, ainda sem tela |
-| Notificações | `src/servicos/notificacoes.ts` | o app ainda gera as notificações a partir das consultas; o backend já tem `GET /notificacoes`, `PATCH /notificacoes/lidas` e `PATCH /notificacoes/{id}/lida` |
+| Notificações | `src/servicos/notificacoes.ts` (lista no app) e `src/servicos/lembretes.ts` (celular) | **notificações locais integradas**: aviso ao agendar, cancelar e reagendar e lembretes 24 h e 1 h antes. Pendente: ler `GET /notificacoes` do backend e push remoto (precisa de Firebase e de rota para salvar o token do aparelho) |
 | Recuperar senha | `src/servicos/autenticacao.ts` → `pedirRecuperacaoSenha` | o backend não tem `POST /recuperar-senha` (responde 404) |
 
 Quando um endpoint novo existir, implemente o `fetch` dentro do serviço

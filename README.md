@@ -44,11 +44,15 @@ e todos os dados vêm do backend
 
 - **Início**: próxima consulta, atalhos e acesso à pré-triagem.
 - **Novo agendamento**: especialidade → clínica → profissional → data →
-  horário → revisão, com `POST /agendamentos`.
+  horário → revisão, com `POST /agendamentos`. Quando vem do resultado da
+  pré-triagem, a consulta fica ligada à triagem (`id_triagem`).
 - **Agendamentos e histórico**: filtros, detalhes, remarcação e cancelamento.
 - **Perfil**: edição dos dados, troca de senha e preferências de
   acessibilidade (alto contraste e tamanho da fonte).
-- **Notificações**: lembretes e avisos gerados a partir das consultas.
+- **Notificações no app**: lembretes e avisos gerados a partir das consultas.
+- **Notificações no celular** (locais, `expo-notifications`): aviso na hora
+  ao agendar, cancelar ou reagendar, e lembretes 24 h e 1 h antes de cada
+  consulta. Funcionam no Expo Go e no APK, com o app aberto ou fechado.
 
 ### Assistente Consulta Fácil (IA)
 
@@ -60,7 +64,10 @@ pré-triagem:
 - **Pré-triagem guiada** em cartões dentro do chat: sintomas, parte do corpo,
   há quanto tempo, **nível de dor de 1 a 5** e faixa etária (calculada pela
   data de nascimento do cadastro). A análise é feita em `POST /triagens`, que
-  devolve a especialidade sugerida, a confiança e a justificativa.
+  devolve a especialidade sugerida, a confiança e a justificativa. O botão
+  "Agendar" do resultado abre o agendamento já filtrado e liga a triagem à
+  consulta (fluxo Paciente → Pré-triagem → IA → Especialidade → Profissional
+  → Agendamento).
 - **Áudio**: o paciente fala o que está sentindo e o texto é transcrito em
   `POST /audio/transcrever`.
 - **Atalhos**: agendar consulta, ver minhas consultas, encontrar clínica e
@@ -95,6 +102,27 @@ pré-triagem:
 - Tema de alto contraste e ajuste do tamanho da fonte.
 - Botão voltar do Android fecha formulários e janelas antes de sair da tela.
 
+## Instalando o APK (Android)
+
+O APK de teste é gerado no EAS Build (perfil `preview` do `eas.json`) e fica
+em [expo.dev/accounts/eritsb/projects/consulta-facil/builds](https://expo.dev/accounts/eritsb/projects/consulta-facil/builds).
+
+1. Abra a página do build mais recente no celular Android (ou leia o QR code
+   dela) e toque em **Install** para baixar o APK.
+2. Permita a instalação de apps de fontes desconhecidas, se o Android pedir.
+3. Abra o **Consulta Fácil** e entre com uma conta. O APK já usa a API
+   publicada no Render.
+
+Para gerar um novo APK (precisa de conta Expo com acesso ao projeto):
+
+```bash
+npx eas-cli login
+npx eas-cli build -p android --profile preview
+```
+
+> A API está no plano gratuito do Render: depois de um tempo parada, a
+> primeira requisição pode levar cerca de 1 minuto.
+
 ## Rodando no Expo Go
 
 Requisitos: Node.js 22+, npm e o app **Expo Go (SDK 58)** no celular.
@@ -118,8 +146,8 @@ npm run start:tunnel
 Para uma prévia no navegador: `npm run web` (gravação de áudio e
 compartilhamento de arquivos funcionam melhor no celular).
 
-> Push remoto não funciona no Expo Go a partir do SDK 53; para isso é
-> necessário um development build.
+> As notificações do app são locais e funcionam no Expo Go. Push remoto
+> (enviado pelo servidor) não funciona no Expo Go a partir do SDK 53.
 
 ## Variáveis de ambiente
 
@@ -165,6 +193,7 @@ src/
     http.ts               cliente HTTP
     config.ts             URLs via EXPO_PUBLIC_*
     triagem.ts            chat com IA, pré-triagem e transcrição
+    lembretes.ts          notificações no celular (avisos e lembretes)
   telas/                  telas por perfil: auth/, paciente/, profissional/, admin/
   tema/                   cores, alto contraste, tamanho da fonte e estilos
 docs/                     telas, contrato da API, integrações e QA
@@ -180,9 +209,9 @@ vazio e sucesso. Detalhes em `AGENTS.md`.
 |---|---|
 | Acesso | `POST /auth/login`, `GET /auth/perfil`, `POST /pacientes` |
 | Catálogo | `GET /especialidades`, `/clinicas`, `/profissionais`, `/disponibilidades` |
-| Paciente | `GET/PUT /pacientes/{id}`, `GET /agendamentos/paciente/{id}`, `POST /agendamentos`, `PATCH /agendamentos/{id}/cancelar` (remarcar = novo agendamento + cancelamento do anterior) |
+| Paciente | `GET/PUT /pacientes/{id}`, `GET /agendamentos/paciente/{id}`, `POST /agendamentos` (com `id_triagem` opcional), `PATCH /agendamentos/{id}/cancelar` (remarcar = novo agendamento + cancelamento do anterior) |
 | Assistente | `POST /triagens/chat`, `POST /triagens`, `GET /triagens/me`, `POST /audio/transcrever` |
-| Profissional | `GET /profissionais/{id}`, `PUT /profissionais/{id}`, `GET /disponibilidades/profissional/{id}`, `POST /disponibilidades`, `DELETE /disponibilidades/{id}` |
+| Profissional | `GET /profissionais/{id}`, `PUT /profissionais/{id}`, `GET /disponibilidades/profissional/{id}`, `POST/PUT/DELETE /disponibilidades` (só na própria agenda) |
 | Administrador | cadastro e edição de `/clinicas`, `/profissionais` e `/especialidades`; `POST`/`DELETE` de `/disponibilidades`; leitura de `/pacientes`, `/administradores` e `/agendamentos` |
 
 ## Limitações atuais do backend
@@ -192,8 +221,10 @@ vazio e sucesso. Detalhes em `AGENTS.md`.
   administrador). Nesse caso o app mostra as consultas a partir dos horários
   reservados, sem o nome do paciente e sem os botões de confirmar/cancelar.
 - **Recuperação de senha**: `POST /recuperar-senha` ainda não existe.
-- **Notificações**: o app gera os avisos a partir das consultas; as rotas
-  `/notificacoes` do backend ainda não estão integradas.
+- **Notificações**: os avisos no celular são locais (gerados pelo app). As
+  rotas `/notificacoes` do backend e o push remoto ainda não estão
+  integrados; uma consulta cancelada pelo admin só atualiza os lembretes
+  quando o app recarrega as consultas.
 
 Mais detalhes em `docs/integracoes-pendentes.md`.
 
