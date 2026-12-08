@@ -206,6 +206,15 @@ export function PreTriagemTela() {
               <View style={s.botoes}>
                 <BotaoTriagem texto="Conversar com o assistente" aoPressionar={() => abrirAssistente()} />
                 <BotaoTriagem secundario texto="🎙️ Falar sobre o que estou sentindo" aoPressionar={() => setTela('audio')} />
+                <Pressable
+                  onPress={() => router.push('/paciente/triagens')}
+                  accessibilityRole="button"
+                  style={{ minHeight: 44, alignItems: 'center', justifyContent: 'center' }}
+                >
+                  <Text style={[tema.t(14, '700', tema.alto ? tema.cores.primaria : AZUL), { textDecorationLine: 'underline' }]}>
+                    📋 Ver minhas pré-triagens
+                  </Text>
+                </Pressable>
               </View>
             </>
           ) : null}

@@ -99,16 +99,46 @@ export async function analisarTriagem(dados: DadosTriagem, token: string | null)
   return lerResultado(comoObjeto(await postar('/triagens', JSON.stringify(corpo), token, true, 'Não foi possível analisar a triagem.')));
 }
 
-export async function listarMinhasTriagens(token: string | null): Promise<(ResultadoTriagem & { data: string; sintomas: string })[]> {
-  const resposta = await fetch(`${API_URL}/triagens/me`, {
-    headers: token ? { Authorization: `Bearer ${token}` } : {},
-  });
-  if (!resposta.ok) throw new Error('Não foi possível carregar suas triagens.');
-  return comoLista(await resposta.json()).map((t) => ({
-    ...lerResultado(t),
-    data: String(t.data_triagem ?? t.created_at ?? t.data ?? '').slice(0, 10),
-    sintomas: String(t.sintomas ?? ''),
-  }));
+export type TriagemSalva = ResultadoTriagem & {
+  // Data e hora em ISO (data_triagem)
+  dataHora: string;
+  sintomas: string;
+  localizacao: string;
+  duracao: string;
+  intensidade: number | null;
+  observacoes: string;
+  // Consulta ligada à triagem (null quando ainda não virou agendamento)
+  idAgendamento: number | string | null;
+};
+
+// GET /triagens/me: pré-triagens do paciente logado, mais recentes primeiro.
+export async function listarMinhasTriagens(token: string | null): Promise<TriagemSalva[]> {
+  let resposta: Response;
+  try {
+    resposta = await fetch(`${API_URL}/triagens/me`, {
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+    });
+  } catch {
+    throw new Error('Não foi possível conectar ao servidor. Verifique sua internet.');
+  }
+  if (resposta.status === 401) throw new Error('Sua sessão expirou. Entre novamente.');
+  if (!resposta.ok) throw new Error('Não foi possível carregar suas pré-triagens.');
+  const intensidade = (valor: unknown) => {
+    const n = Number(valor);
+    return Number.isFinite(n) && n > 0 ? n : null;
+  };
+  return comoLista(await resposta.json())
+    .map((t) => ({
+      ...lerResultado(t),
+      dataHora: String(t.data_triagem ?? t.created_at ?? t.data ?? ''),
+      sintomas: String(t.sintomas ?? '').trim(),
+      localizacao: String(t.localizacao ?? '').trim(),
+      duracao: String(t.duracao_sintomas ?? '').trim(),
+      intensidade: intensidade(t.intensidade),
+      observacoes: String(t.observacoes ?? '').trim(),
+      idAgendamento: t.id_agendamento ?? null,
+    }))
+    .sort((a, b) => (Date.parse(b.dataHora) || 0) - (Date.parse(a.dataHora) || 0));
 }
 
 const TIPOS_AUDIO: Record<string, string> = {

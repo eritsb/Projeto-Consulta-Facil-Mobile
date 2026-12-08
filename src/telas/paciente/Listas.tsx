@@ -219,6 +219,22 @@ export function HistoricoTela() {
           <Text style={[tema.t(14, '600', tema.cores.primaria), { marginTop: 4 }]}>Consultas anteriores</Text>
         </View>
 
+        <Pressable
+          onPress={() => router.push('/paciente/triagens')}
+          accessibilityRole="button"
+          accessibilityLabel="Ver minhas pré-triagens"
+          style={({ pressed }) => [s.filtro, { minHeight: 44 }, pressed && { opacity: 0.85 }]}
+        >
+          <View style={s.filtroIcone}>
+            <Text style={tema.t(18)}>🩺</Text>
+          </View>
+          <View style={{ flex: 1, gap: 2 }}>
+            <Text style={tema.t(14, '700', tema.cores.titulo)}>Minhas pré-triagens</Text>
+            <Text style={tema.t(12, '400', tema.cores.textoClaro)}>Sugestões da IA salvas na sua conta</Text>
+          </View>
+          <Text style={tema.t(22, '700', tema.cores.textoSuave)}>›</Text>
+        </Pressable>
+
         <View style={s.filtro}>
           <View style={s.filtroIcone}>
             <Text style={tema.t(20, '400', tema.cores.primaria)}>▣</Text>
