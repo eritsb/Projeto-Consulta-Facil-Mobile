@@ -57,6 +57,12 @@
     ],
     "experiments": {
       "typedRoutes": false
-    }
+    },
+    "extra": {
+      "eas": {
+        "projectId": "9f1adce3-a860-4450-a03e-b76956a89dcf"
+      }
+    },
+    "owner": "eritsb"
   }
 }

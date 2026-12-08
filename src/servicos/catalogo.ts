@@ -203,9 +203,14 @@ export async function buscarHorariosDoProfissional(idProfissional: Id, token: st
   return comoLista(dados).map((d) => lerDisponibilidade({ id_profissional: idProfissional, ...d }));
 }
 
-// POST /agendamentos { id_paciente, id_profissional, id_disponibilidade }
+// POST /agendamentos { id_paciente, id_profissional, id_disponibilidade, id_triagem? }
 export async function criarAgendamento(
-  { idPaciente, idProfissional, idDisponibilidade }: { idPaciente: Id; idProfissional: Id | null; idDisponibilidade: Id },
+  {
+    idPaciente,
+    idProfissional,
+    idDisponibilidade,
+    idTriagem,
+  }: { idPaciente: Id; idProfissional: Id | null; idDisponibilidade: Id; idTriagem?: Id | null },
   token: string | null,
 ): Promise<Bruto> {
   let resposta: Response;
@@ -217,6 +222,8 @@ export async function criarAgendamento(
         id_paciente: idPaciente,
         id_profissional: idProfissional,
         id_disponibilidade: idDisponibilidade,
+        // Liga a consulta à pré-triagem que recomendou a especialidade
+        ...(idTriagem != null && idTriagem !== '' ? { id_triagem: idTriagem } : {}),
       }),
     });
   } catch {
@@ -224,6 +231,19 @@ export async function criarAgendamento(
   }
 
   if (!resposta.ok) {
+    // O vínculo com a pré-triagem é um extra: se o backend recusar só por causa
+    // dela (já ligada a outra consulta, não encontrada ou de outro paciente),
+    // agenda de novo sem o vínculo em vez de bloquear o paciente.
+    if (idTriagem != null && idTriagem !== '') {
+      const erro = await resposta
+        .clone()
+        .json()
+        .then((corpo: Bruto) => String(corpo?.erro ?? corpo?.message ?? ''))
+        .catch(() => '');
+      if (/triagem/i.test(erro)) {
+        return criarAgendamento({ idPaciente, idProfissional, idDisponibilidade }, token);
+      }
+    }
     const mensagens: Record<number, string> = {
       400: 'Não foi possível agendar com os dados informados.',
       401: 'Sua sessão expirou. Entre novamente.',

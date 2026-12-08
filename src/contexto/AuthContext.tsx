@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 
 import { realizarLogin, type Usuario } from '../servicos/autenticacao';
+import { limparLembretes } from '../servicos/lembretes';
 import { lerSessao, limparSessao, salvarSessao } from '../servicos/sessao';
 
 type EstadoAuth = {
@@ -36,6 +37,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const sair = useCallback(async () => {
+    await limparLembretes();
     await limparSessao();
     setUsuario(null);
   }, []);

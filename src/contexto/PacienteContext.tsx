@@ -1,13 +1,19 @@
 // Dados do paciente logado, compartilhados pelas telas da área do paciente.
 // Mesma lógica do App.jsx da versão web: cadastro, catálogo e consultas vêm da API.
 
-import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 
 import { useCarregarAoAbrir } from '../componentes/useCarregarAoAbrir';
 
 import type { Usuario } from '../servicos/autenticacao';
 import { carregarCatalogo, criarAgendamento, especialidadesDoCatalogo, type Catalogo, type Id } from '../servicos/catalogo';
 import { dataDeHoje, horaAgora } from '../servicos/datas';
+import {
+  avisarConsultaAgendada,
+  avisarConsultaCancelada,
+  avisarConsultaReagendada,
+  sincronizarLembretes,
+} from '../servicos/lembretes';
 import {
   cancelarAgendamento,
   carregarConsultasPaciente,
@@ -42,7 +48,7 @@ type ContextoPaciente = {
   tentarNovamente: () => void;
   recarregarConsultas: () => Promise<ConsultaPaciente[]>;
   consultaPorId: (id: string) => ConsultaPaciente | undefined;
-  agendar: (dados: { idProfissional: Id | null; idDisponibilidade: Id }) => Promise<ConsultaPaciente | null>;
+  agendar: (dados: { idProfissional: Id | null; idDisponibilidade: Id; idTriagem?: Id | null }) => Promise<ConsultaPaciente | null>;
   cancelar: (consulta: ConsultaPaciente) => Promise<void>;
   reagendar: (consulta: ConsultaPaciente, idDisponibilidade: Id) => Promise<void>;
 };
@@ -60,6 +66,11 @@ export function PacienteProvider({ children }: { children: ReactNode }) {
   const [consultas, setConsultas] = useState<ConsultaPaciente[]>([]);
   const [estado, setEstado] = useState<EstadoCarga>('carregando');
   const [erro, setErro] = useState('');
+  // Vira true quando o paciente permite notificações; reprograma os lembretes na hora
+  const [avisosPermitidos, setAvisosPermitidos] = useState(false);
+  const liberarAvisos = useCallback((permitido: boolean) => {
+    if (permitido) setAvisosPermitidos(true);
+  }, []);
 
   const carregarSessao = useCallback(async (u: Usuario) => {
     setEstado('carregando');
@@ -120,40 +131,50 @@ export function PacienteProvider({ children }: { children: ReactNode }) {
     return { consultasAgendadas: agendadas, consultasHistorico: historico };
   }, [consultas]);
 
+  // Lembretes no celular (24 h e 1 h antes) acompanham a lista de consultas agendadas
+  useEffect(() => {
+    if (estado === 'ok') sincronizarLembretes(consultasAgendadas);
+  }, [estado, consultasAgendadas, avisosPermitidos]);
+
   const consultaPorId = useCallback((id: string) => consultas.find((c) => String(c.id) === String(id)), [consultas]);
 
   const agendar = useCallback(
-    async ({ idProfissional, idDisponibilidade }: { idProfissional: Id | null; idDisponibilidade: Id }) => {
+    async ({ idProfissional, idDisponibilidade, idTriagem }: { idProfissional: Id | null; idDisponibilidade: Id; idTriagem?: Id | null }) => {
       if (!paciente) throw new Error('Seus dados ainda não foram carregados.');
-      await criarAgendamento({ idPaciente: paciente.id, idProfissional, idDisponibilidade }, token);
+      await criarAgendamento({ idPaciente: paciente.id, idProfissional, idDisponibilidade, idTriagem }, token);
       const lista = await recarregarConsultas();
-      return (
+      const criada =
         lista.find(
           (c) =>
             String(c.idDisponibilidade) === String(idDisponibilidade) &&
             String(c.idProfissional) === String(idProfissional) &&
             c.statusApi !== 'CANCELADO',
-        ) ?? null
-      );
+        ) ?? null;
+      avisarConsultaAgendada(criada).then(liberarAvisos);
+      return criada;
     },
-    [paciente, token, recarregarConsultas],
+    [paciente, token, recarregarConsultas, liberarAvisos],
   );
 
   const cancelar = useCallback(
     async (consulta: ConsultaPaciente) => {
       await cancelarAgendamento(consulta.id, token);
+      avisarConsultaCancelada(consulta).then(liberarAvisos);
       await recarregarConsultas();
     },
-    [token, recarregarConsultas],
+    [token, recarregarConsultas, liberarAvisos],
   );
 
   const reagendar = useCallback(
     async (consulta: ConsultaPaciente, idDisponibilidade: Id) => {
       if (!paciente) throw new Error('Seus dados ainda não foram carregados.');
       await reagendarConsulta(consulta, idDisponibilidade, paciente.id, token);
-      await recarregarConsultas();
+      const lista = await recarregarConsultas();
+      avisarConsultaReagendada(
+        lista.find((c) => String(c.idDisponibilidade) === String(idDisponibilidade) && c.statusApi !== 'CANCELADO') ?? null,
+      ).then(liberarAvisos);
     },
-    [paciente, token, recarregarConsultas],
+    [paciente, token, recarregarConsultas, liberarAvisos],
   );
 
   const valor: ContextoPaciente = {

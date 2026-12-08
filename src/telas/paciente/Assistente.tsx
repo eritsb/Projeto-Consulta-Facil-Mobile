@@ -726,7 +726,10 @@ export function AssistenteTela() {
               onPress={() =>
                 router.push({
                   pathname: '/paciente/novo-agendamento',
-                  params: { especialidade: resultado.especialidade },
+                  params: {
+                    especialidade: resultado.especialidade,
+                    ...(resultado.idTriagem != null ? { triagem: String(resultado.idTriagem) } : {}),
+                  },
                 })
               }
               accessibilityRole="button"

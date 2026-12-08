@@ -64,7 +64,7 @@ function voltarAoInicio() {
 export function NovoAgendamentoTela() {
   const tema = useTema();
   const s = useEstilos(criarEstilos);
-  const { especialidade: especialidadeInicial } = useLocalSearchParams<{ especialidade?: string }>();
+  const { especialidade: especialidadeInicial, triagem: idTriagem } = useLocalSearchParams<{ especialidade?: string; triagem?: string }>();
   const { usuario, agendar } = usePaciente();
 
   const [catalogo, setCatalogo] = useState<Catalogo | null>(null);
@@ -243,7 +243,7 @@ export function NovoAgendamentoTela() {
         horarioPerdido = true;
         throw new Error('Esse horário acabou de ser reservado por outra pessoa. Escolha outro.');
       }
-      const criada = await agendar({ idProfissional: profissional.id, idDisponibilidade: horario.id });
+      const criada = await agendar({ idProfissional: profissional.id, idDisponibilidade: horario.id, idTriagem: idTriagem || null });
       setConsultaApi(criada);
       setConsultaCriada({
         especialidade: especialidade.nome,
