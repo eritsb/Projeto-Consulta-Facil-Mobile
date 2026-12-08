@@ -47,6 +47,9 @@ e todos os dados vêm do backend
   horário → revisão, com `POST /agendamentos`. Quando vem do resultado da
   pré-triagem, a consulta fica ligada à triagem (`id_triagem`).
 - **Agendamentos e histórico**: filtros, detalhes, remarcação e cancelamento.
+- **Minhas pré-triagens**: cada triagem salva na conta (`GET /triagens/me`),
+  com sintomas, especialidade sugerida, confiança e a consulta ligada; uma
+  triagem sem consulta pode ser agendada dali.
 - **Perfil**: edição dos dados, troca de senha e preferências de
   acessibilidade (alto contraste e tamanho da fonte).
 - **Notificações no app**: lembretes e avisos gerados a partir das consultas.

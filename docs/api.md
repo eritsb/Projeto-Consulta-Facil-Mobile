@@ -153,11 +153,29 @@ Status: `AGENDADO`, `CONFIRMADO`, `CANCELADO`, `REALIZADO`.
 Response 200: `{ "mensagem": "...", "agendamento": { ... } }`
 Erros: 404, 409 (já cancelado/realizado).
 
+## Disponibilidades (escrita)
+
+`POST /disponibilidades`, `PUT /disponibilidades/{id}` e `DELETE /disponibilidades/{id}`:
+ADMIN em qualquer agenda; PROFISSIONAL só na própria (`403` na agenda de outro,
+`409` em horário `RESERVADO`, `400` com fim antes do início).
+
+## Pré-triagem, IA e áudio
+
+- `POST /triagens/chat` `{ mensagem, historico[{ role, content }] }` →
+  `{ resposta, especialidade, confianca, justificativa }`.
+- `POST /triagens` `{ sintomas[], localizacao, duracao_sintomas, intensidade (1–5), faixa_etaria, observacoes }`
+  → `{ id_triagem, especialidade, confianca, justificativa, … }`; a triagem fica
+  salva no paciente logado.
+- `GET /triagens/me` → triagens do paciente, com a recomendação e
+  `id_agendamento` quando viraram consulta.
+- `POST /agendamentos` aceita `id_triagem` opcional: liga a triagem à consulta
+  (`404` triagem inexistente, `403` de outro paciente, `409` já ligada a outra consulta).
+- `POST /audio/transcrever` (multipart, campo `audio`) → `{ texto }`.
+
 ## Ainda não existentes no backend
 
 - `POST /recuperar-senha`
-- `POST /triagens` e `GET /triagens/paciente/{id}`
-- `POST /ia/triagem` e `POST /ia/chat`
-- `POST /notificacoes/registrar-token`
+- Rota para o profissional listar e confirmar as próprias consultas
+- Registro de token para push remoto (`/notificacoes` existe, mas o app ainda não usa)
 
 Ver `docs/integracoes-pendentes.md`.

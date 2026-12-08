@@ -1,232 +1,115 @@
-# QA manual — P4 (agendamentos, perfil e acessibilidade)
+# Roteiro de testes (QA manual)
 
-Roteiro para validar T23–T27 no app Expo. Não existe `npm test` no projeto;
-a validação é manual, com backend real (`https://projeto-consulta-facil-backend.onrender.com`).
+Validação manual do app com o backend publicado
+(`https://projeto-consulta-facil-backend.onrender.com`). O mobile não tem
+testes automatizados; `npm run lint`, `npm run typecheck` e `npx expo-doctor`
+cobrem a análise estática. O backend tem `npm test` (66 testes) e CI.
 
 ## Preparação
 
-1. `npm install`
-2. Copie `.env.example` para `.env` e confirme `EXPO_PUBLIC_API_URL`.
-3. `npx expo start` e abra no Expo Go (SDK 58).
-4. Tenha uma conta de paciente com pelo menos:
-   - um agendamento futuro (`AGENDADO` ou `CONFIRMADO`);
-   - um agendamento passado ou `REALIZADO`;
-   - um agendamento `CANCELADO`.
-5. Tenha à mão uma segunda sessão (web/Swagger) para simular conflitos de
-   horário e cancelamentos concorrentes.
+1. Instale o **APK** (ver README, "Instalando o APK") ou rode no **Expo Go**
+   (`npm install` e `npx expo start`).
+2. Abra `…/api-docs` uns minutos antes: o Render gratuito "dorme" e a primeira
+   resposta pode levar cerca de 1 minuto.
+3. Tenha uma conta de **paciente**, uma de **profissional** e uma de **admin**
+   (as de profissional e admin estão no README do backend).
+4. Confira se há horários livres futuros (Swagger: `GET /disponibilidades`).
 
-## 1. Login
+Marque cada item como ✅ ou ❌ e anote o problema no registro do final.
 
-1. Abra o app e entre com e-mail e senha válidos.
-2. Feche e reabra o app.
+## 1. Acesso
 
-**Esperado:** sessão restaurada, Início com o nome do paciente. Sem sessão,
-o app redireciona para boas-vindas.
+- [ ] Boas-vindas → Entrar com conta válida leva à área do perfil certo.
+- [ ] Senha errada mostra mensagem, sem travar a tela.
+- [ ] Criar conta de paciente valida CPF, telefone e data e entra no app.
+- [ ] Fechar e reabrir o app mantém a sessão.
+- [ ] Sair da conta volta para boas-vindas; voltar pelo histórico não reabre a área.
 
-## 2. T23 — Meus Agendamentos
+## 2. Pré-triagem com IA (paciente)
 
-Rota: `app/(app)/agendamentos/index.tsx`
+- [ ] Início → pré-triagem abre "Vamos entender o que você precisa", com o aviso
+      de que não substitui avaliação profissional.
+- [ ] **Chat:** uma pergunta livre ("estou com dor de cabeça há 3 dias") recebe
+      resposta da IA e sugestão de especialidade com botão para agendar.
+- [ ] **Triagem guiada:** sintomas → local → duração → dor 1–5 → faixa etária →
+      observações. O resultado mostra especialidade, barra de confiança,
+      justificativa e "não é diagnóstico".
+- [ ] Dor 5 com falta de ar ou dor no peito mostra alerta e atalho para o SAMU (192).
+- [ ] **Áudio:** gravar, parar e enviar; o texto transcrito vai para o assistente.
+- [ ] Sem internet, o chat mostra erro com opção de tentar de novo.
 
-1. No Início, toque em “Meus agendamentos”. Também é possível abrir pelo card
-   “Próximo atendimento” → detalhes → “Ver todos os meus agendamentos”, ou pelo
-   Perfil → “Meus agendamentos”.
-2. Confira as abas “Próximos”, “Realizados”, “Cancelados” e “Todos”.
-3. Em “Próximos”, confirme a ordem do mais próximo para o mais distante.
-4. Em “Todos”, confirme que os próximos vêm primeiro e os demais em ordem
-   decrescente (mais recentes primeiro).
-5. Toque em um card e em “Ver detalhes”.
+## 3. Pré-triagem → agendamento
 
-**Esperado:**
+- [ ] No resultado, "Agendar X" abre o agendamento já na especialidade X.
+- [ ] Escolher clínica, profissional, data e horário; a revisão mostra tudo antes
+      de confirmar.
+- [ ] Após confirmar, a consulta aparece em Agendamentos.
+- [ ] Histórico → **Minhas pré-triagens** mostra a triagem com "✓ Consulta AG-…"
+      e "Ver consulta" abre a consulta (vínculo `id_triagem`).
+- [ ] Uma triagem ainda sem consulta mostra "Agendar" e leva ao agendamento.
+- [ ] Conta sem triagens mostra o estado vazio com "Fazer pré-triagem".
 
-- Cards com especialidade, profissional, clínica, data, horário, status e
-  “Ver detalhes”.
-- Contagens corretas nas abas.
-- Toque no card abre T24.
-- Estados de carregando, erro (com “Tentar novamente”) e vazio.
-- Vazio: “Agendar atendimento” abre a escolha de especialidade com
-  `reiniciar=1`.
-- “Próximos” considera apenas `AGENDADO`/`CONFIRMADO` ainda não realizados.
-- “Realizados” inclui `REALIZADO` e consultas ativas cujo horário já passou.
-- Cabeçalho tem atalho para o Perfil (entrada provisória de T26).
+## 4. Consultas do paciente
 
-## 3. T24 — Detalhes e cancelamento
+- [ ] Agendamentos lista as futuras, mais próximas primeiro.
+- [ ] Detalhes → Cancelar pede confirmação e muda o status para cancelado.
+- [ ] Reagendar mostra só horários livres e futuros; o novo aparece e o antigo
+      fica cancelado.
+- [ ] Histórico filtra por período.
+- [ ] Perfil: editar dados salva; e-mail inválido é recusado antes de enviar.
 
-Rota: `app/(app)/agendamentos/[id].tsx`
+## 5. Notificações no celular
 
-1. Abra um agendamento futuro ativo.
-2. Confira especialidade, profissional, clínica, data, horário, status,
-   observação e data da solicitação.
-3. Toque em “Cancelar agendamento”.
-4. No modal, toque em “Manter agendamento”.
-5. Repita e confirme em “Sim, cancelar”.
+- [ ] Na primeira consulta agendada, o celular pede permissão de notificação.
+- [ ] Ao agendar aparece **"Consulta agendada ✅"** com especialidade, data e hora.
+- [ ] Ao cancelar aparece **"Consulta cancelada"**; ao reagendar, **"Consulta reagendada 📅"**.
+- [ ] Uma consulta marcada para daqui a pouco mais de 1 hora gera o lembrete
+      **"Sua consulta é daqui a 1 hora"** no horário certo, com o app fechado.
+- [ ] Negando a permissão, agendar continua funcionando (só sem aviso).
+- [ ] O sino do app (Notificações) lista os avisos e marca como lidos.
 
-**Esperado:**
+## 6. Profissional
 
-- Modal de confirmação com data, horário, profissional e aviso de que a ação
-  não pode ser desfeita.
-- “Manter agendamento” fecha o modal sem alterar nada.
-- Confirmação mostra toast de sucesso e atualiza o status para “Cancelado”.
-- Após cancelar, os botões “Reagendar” e “Cancelar agendamento” somem.
-- Em `CANCELADO`/`REALIZADO`, a tela explica que o registro não pode ser
-  alterado.
-- “Reagendar” aparece só para consultas futuras ativas.
-- Erro de rede mostra toast de erro e mantém a tela.
+- [ ] Início mostra o resumo do dia; sem consultas, mostra estado vazio.
+- [ ] **Horários → + Adicionar:** cria um horário na própria agenda.
+- [ ] Editar data/horário e excluir um horário sem consulta funciona.
+- [ ] Horário com fim antes do início é recusado com mensagem.
+- [ ] Agenda e Consultas mostram os horários reservados (modo restrito: sem
+      nome do paciente e sem confirmar/cancelar, com aviso).
 
-### Testar 409
+## 7. Administrador
 
-1. Abra os detalhes de um agendamento ativo.
-2. Em outra sessão (Swagger ou web), cancele o mesmo agendamento.
-3. No app, toque em “Cancelar agendamento” e confirme.
+- [ ] Início mostra totais e atividade; o relatório gera e compartilha a planilha.
+- [ ] Clínicas, Equipe e Especialidades: cadastrar, editar, ativar e desativar.
+- [ ] Equipe: a grade de disponibilidade liga e desliga horários; reservado não
+      pode ser removido.
+- [ ] Especialidade desativada some do agendamento do paciente.
 
-**Esperado:** mensagem informando que o agendamento já foi cancelado ou
-realizado; a tela recarrega e passa a exibir o status atual.
+## 8. Acessibilidade
 
-## 4. T25 — Reagendar
+- [ ] Perfil → acessibilidade: fonte maior e alto contraste valem em todo o app
+      e continuam depois de reabrir.
+- [ ] Com TalkBack/VoiceOver, botões, cartões e abas têm rótulo compreensível.
+- [ ] Status não dependem só de cor (texto junto).
+- [ ] Áreas de toque de pelo menos 44 × 44 px; botão voltar do Android fecha
+      formulários antes de sair da tela.
 
-Rota: `app/(app)/agendamentos/reagendar.tsx`
+## 9. Erro, vazio e offline
 
-1. Abra um agendamento futuro ativo e toque em “Reagendar”.
-2. Confira o resumo “Hoje: …” no subtítulo.
-3. Selecione uma data e um horário.
-4. Confirme no modal.
-
-**Esperado:**
-
-- Apenas horários `DISPONIVEL`, futuros e diferentes do horário atual.
-- Horário selecionado mostra “Selecionado” (não depende só de cor).
-- Modal resume o novo horário e explica a ordem: cria o novo, depois cancela
-  o antigo.
-- Botão fica desabilitado sem seleção e com indicador durante o envio.
-- Sucesso volta para T23 com toast “Agendamento reagendado para …”.
-- O novo agendamento aparece em “Próximos” e o antigo em “Cancelados”.
-
-### Simular falha na criação
-
-Opção A: carregue os horários, ocupe o horário escolhido em outra sessão e
-confirme no app.
-
-Opção B: ative o modo avião logo após abrir a confirmação.
-
-**Esperado:** mensagem de erro, o agendamento antigo continua ativo e a tela
-permite escolher outro horário. Nada é cancelado.
-
-### Simular falha no cancelamento
-
-1. Abra o reagendamento e escolha um horário.
-2. Antes de confirmar, deixe a rede instável ou bloqueie a chamada
-   `PATCH /agendamentos/{id}/cancelar` (proxy/DevTools).
-3. Confirme.
-
-**Esperado:** aviso de que o novo agendamento foi criado e o antigo continua
-ativo; a tela **não** recria o novo agendamento e oferece:
-- “Ver novo agendamento”;
-- “Tentar cancelar o antigo novamente”;
-- “Voltar para meus agendamentos”.
-
-Se o cancelamento falhar com 409 (já cancelado), o app trata como sucesso.
-
-## 5. T26 — Perfil
-
-Rota: `app/(app)/perfil.tsx`
-
-1. Abra o Perfil pelo atalho de T23 ou pela rota direta.
-2. Confira nome, e-mail, CPF, telefone, data de nascimento e endereço.
-3. Toque em “Editar dados”.
-4. Teste validações:
-   - nome com menos de 3 letras;
-   - e-mail inválido;
-   - telefone com menos de 10 dígitos;
-   - data inválida (`31/02/2020`) e data futura.
-5. Corrija e salve apenas um campo.
-
-**Esperado:**
-
-- CPF somente leitura.
-- Mensagens de erro por campo, sem enviar a requisição.
-- Apenas campos alterados vão no `PUT /pacientes/{id}`; `ativo` e `senha`
-  nunca são enviados.
-- Data convertida para ISO (`AAAA-MM-DD`) antes do envio.
-- Sucesso mostra toast e atualiza a tela.
-- “Nenhuma alteração para salvar.” quando nada mudou.
-- 409 (e-mail/CPF duplicado) mostra mensagem amigável.
-- “Privacidade” é texto informativo estático (não há endpoint).
-- “Acessibilidade” abre T27.
-- “Sair da conta” pede confirmação, encerra a sessão e volta para
-  `/(auth)/boas-vindas`.
-
-## 6. T27 — Acessibilidade
-
-Rota: `app/(app)/acessibilidade.tsx`
-
-1. Abra “Acessibilidade” pelo Perfil.
-2. Alterne entre fonte Normal, Grande e Extra grande.
-3. Ative e desative “Alto contraste”.
-4. Ative e desative “Lembretes”.
-5. Volte para T23/T24/T26 e confira os textos.
-6. Feche o app completamente e reabra.
-
-**Esperado:**
-
-- Seleção de fonte indicada com “✓” e rótulo (não só cor).
-- Textos das telas de T23–T27 crescem conforme a escala (1 / 1,15 / 1,3).
-- Alto contraste usa texto/bordas fortes e fundo claro, mantendo legibilidade.
-- Preferências persistem após reabrir (`consultaFacil.preferencias` no
-  AsyncStorage).
-- Falha de gravação mostra toast de erro.
-- “Lembretes” apenas guarda a preferência; nenhum push é enviado por T27.
-
-## 7. Acessibilidade assistiva
-
-Ative VoiceOver (iOS) ou TalkBack (Android) e percorra T23–T27.
-
-- [ ] Todos os botões, cards e links têm rótulo compreensível.
-- [ ] Status são anunciados (“Status: Agendado”) e não dependem só de cor.
-- [ ] Abas anunciam seleção (`accessibilityState.selected`).
-- [ ] Horários anunciam “disponível/selecionado”.
-- [ ] Modais recebem foco e podem ser fechados.
-- [ ] Áreas de toque ≥ 44 × 44 px (links, chips, voltar, abas).
-- [ ] Ordem de foco segue a leitura visual.
-- [ ] Com fonte extra grande, nenhum texto essencial fica cortado.
-
-## 8. Estados offline/erro/vazio
-
-1. Abra T23 sem internet.
-2. Abra T24 sem internet.
-3. Abra T25 sem internet.
-4. Abra T26 sem internet.
-5. Force listas vazias (conta sem agendamentos e profissional sem horários).
-
-**Esperado:** mensagens claras, ação “Tentar novamente” quando aplicável,
-nenhuma tela em branco e nenhum dado antigo enganoso.
-
-## 9. Logout
-
-1. No Perfil, toque em “Sair da conta” e confirme.
-2. Tente voltar para uma rota de `(app)` pelo histórico.
-
-**Esperado:** sessão limpa, redirecionamento para boas-vindas e rotas
-protegidas bloqueadas.
+- [ ] Sem internet, cada tela mostra mensagem clara e "Tentar de novo", sem
+      tela em branco.
+- [ ] Listas vazias têm texto explicando o que fazer.
 
 ## Limitações conhecidas
 
-- **Acessibilidade global:** o `PreferenciasProvider` está no layout raiz, mas
-  fonte e contraste continuam aplicados apenas nas telas do P4 (T23–T27).
-  Cabeçalho, componentes do P2 e telas P3 ainda usam o tema fixo. A aplicação
-  global depende de alinhamento com P2 (`src/componentes`, `src/tema`) e P3.
-- **Reagendamento:** não existe endpoint dedicado. O app compõe
-  `POST /agendamentos` + `PATCH /agendamentos/{id}/cancelar`. Se o cancelamento
-  falhar depois da criação, o novo é mantido e o antigo continua ativo; um 409
-  só é tratado como sucesso após confirmar que o antigo está `CANCELADO`.
-- **Telefone:** ao apagar o campo, o app envia string vazia para o backend.
-  Se o backend rejeitar, a mensagem de erro é exibida e nada é alterado.
-- **Privacidade:** texto estático; não há endpoint nem tela de configuração.
-- **Lembretes:** a preferência é persistida, mas o envio de notificações é do
-  P3 e depende da integração de push.
-- **Sem `npm test`:** a validação é manual; lint, typecheck e `expo-doctor`
-  cobrem apenas análise estática.
+- Profissional não lista as próprias consultas pelo backend (modo restrito).
+- Recuperação de senha ainda não existe no backend.
+- Notificações são locais; não há push enviado pelo servidor. Uma consulta
+  cancelada pelo admin só atualiza os lembretes quando o app recarrega.
+- O APK é só para Android; no iPhone, usar o Expo Go.
 
 ## Registro de execução
 
-| Data | Responsável | Fluxo | Resultado | Observações |
+| Data | Responsável | Seções | Resultado | Observações |
 |---|---|---|---|---|
 |  |  | 1–9 |  |  |
