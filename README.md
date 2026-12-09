@@ -128,6 +128,13 @@ npx eas-cli build -p android --profile preview
 > A API está no plano gratuito do Render: depois de um tempo parada, a
 > primeira requisição pode levar cerca de 1 minuto.
 
+## Contas de teste
+
+O app tem contas de demonstração para as três áreas (paciente, profissional e
+administrador). As credenciais são enviadas junto com a entrega do projeto e
+não ficam no repositório. Também é possível criar uma conta de paciente pelo
+próprio app ("Criar conta").
+
 ## Rodando no Expo Go
 
 Requisitos: Node.js 22+, npm e o app **Expo Go (SDK 58)** no celular.
@@ -244,14 +251,12 @@ Mais detalhes em `docs/integracoes-pendentes.md`.
 
 ## Time
 
-O projeto é dividido entre quatro pessoas (P1–P4). Cada uma trabalha em uma
-branch `feat/...` e abre PR para `main`.
-
-| Papel | Responsável |
+| Integrante | GitHub |
 |---|---|
-| P1 — Infraestrutura, autenticação, serviços e integração | Ericha Barbosa ([@eritsb](https://github.com/eritsb)) |
-| P2 — Design system, início, busca, agendamento e histórico | Kennedy Veras ([@Kverasz](https://github.com/Kverasz)) |
-| Referência web | [@felipemitchell](https://github.com/felipemitchell) |
+| Ericha Barbosa | [@eritsb](https://github.com/eritsb) |
+| Kennedy Veras | [@Kverasz](https://github.com/Kverasz) |
+| Felipe Mitchell | [@felipemitchell](https://github.com/felipemitchell) |
+| Flávio Gonçalves | [@flavinhogs](https://github.com/flavinhogs) |
 
 ## Licença
 
