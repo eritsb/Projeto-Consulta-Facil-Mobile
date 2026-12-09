@@ -656,7 +656,7 @@ export function DetalhesConsultaProfissionalTela() {
   const profissional = painel.profissional;
   const statusAtual = status ?? consulta.status;
   const situacao = situacaoDetalhe(statusAtual, tema);
-  // Sem acesso aos agendamentos (backend restringe ao ADMIN), confirmar e cancelar seriam recusados
+  // No modo restrito (backend sem a agenda do profissional) não há consulta real para confirmar/cancelar
   const podeConfirmar = !painel.restrito && statusAtual === 'AGENDADO';
   const podeCancelar = !painel.restrito && (statusAtual === 'AGENDADO' || statusAtual === 'CONFIRMADO');
 

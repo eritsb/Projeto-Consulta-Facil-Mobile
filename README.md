@@ -85,7 +85,9 @@ pré-triagem:
 - **Início**: resumo do dia, próxima consulta e notificações.
 - **Agenda**: calendário com os dias que têm consulta ou horário livre.
 - **Horários**: adicionar, editar e excluir a própria disponibilidade.
-- **Consultas**: lista com filtros e detalhes de cada atendimento.
+- **Consultas**: lista com filtros e detalhes de cada atendimento, com o nome
+  do paciente; o profissional **confirma** ou cancela a consulta e o paciente
+  recebe a notificação de confirmação.
 - **Perfil**: dados profissionais (campos bloqueados com 🔒), telefone e e-mail.
 
 ### Administrador
@@ -214,15 +216,15 @@ vazio e sucesso. Detalhes em `AGENTS.md`.
 | Catálogo | `GET /especialidades`, `/clinicas`, `/profissionais`, `/disponibilidades` |
 | Paciente | `GET/PUT /pacientes/{id}`, `GET /agendamentos/paciente/{id}`, `POST /agendamentos` (com `id_triagem` opcional), `PATCH /agendamentos/{id}/cancelar` (remarcar = novo agendamento + cancelamento do anterior) |
 | Assistente | `POST /triagens/chat`, `POST /triagens`, `GET /triagens/me`, `POST /audio/transcrever` |
-| Profissional | `GET /profissionais/{id}`, `PUT /profissionais/{id}`, `GET /disponibilidades/profissional/{id}`, `POST/PUT/DELETE /disponibilidades` (só na própria agenda) |
+| Profissional | `GET /profissionais/{id}`, `PUT /profissionais/{id}`, `GET /disponibilidades/profissional/{id}`, `POST/PUT/DELETE /disponibilidades` (só na própria agenda), `GET /agendamentos/profissional/me`, `GET /agendamentos/{id}`, `PATCH /agendamentos/{id}/confirmar` e `/cancelar` (só consultas da própria agenda) |
 | Administrador | cadastro e edição de `/clinicas`, `/profissionais` e `/especialidades`; `POST`/`DELETE` de `/disponibilidades`; leitura de `/pacientes`, `/administradores` e `/agendamentos` |
 
 ## Limitações atuais do backend
 
-- **Profissional e consultas**: o backend ainda não tem rota para o
-  profissional listar as próprias consultas (`GET /agendamentos` é só do
-  administrador). Nesse caso o app mostra as consultas a partir dos horários
-  reservados, sem o nome do paciente e sem os botões de confirmar/cancelar.
+- **Profissional em servidor antigo**: se o backend publicado ainda não tiver
+  `GET /agendamentos/profissional/me`, o app mostra as consultas a partir dos
+  horários reservados (modo restrito), sem o nome do paciente e sem
+  confirmar/cancelar.
 - **Recuperação de senha**: `POST /recuperar-senha` ainda não existe.
 - **Notificações**: os avisos no celular são locais (gerados pelo app). As
   rotas `/notificacoes` do backend e o push remoto ainda não estão

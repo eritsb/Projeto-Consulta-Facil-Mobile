@@ -74,8 +74,11 @@ Marque cada item como ✅ ou ❌ e anote o problema no registro do final.
 - [ ] **Horários → + Adicionar:** cria um horário na própria agenda.
 - [ ] Editar data/horário e excluir um horário sem consulta funciona.
 - [ ] Horário com fim antes do início é recusado com mensagem.
-- [ ] Agenda e Consultas mostram os horários reservados (modo restrito: sem
-      nome do paciente e sem confirmar/cancelar, com aviso).
+- [ ] Consultas lista as consultas da própria agenda com o nome do paciente.
+- [ ] Detalhes → **Confirmar** muda a situação para confirmada; o paciente vê
+      "Consulta confirmada" nas notificações do backend (`GET /notificacoes`).
+- [ ] Detalhes → Cancelar pede confirmação e libera o horário.
+- [ ] Consulta já confirmada não mostra "Confirmar" de novo.
 
 ## 7. Administrador
 
@@ -102,7 +105,8 @@ Marque cada item como ✅ ou ❌ e anote o problema no registro do final.
 
 ## Limitações conhecidas
 
-- Profissional não lista as próprias consultas pelo backend (modo restrito).
+- Se o backend publicado não tiver `GET /agendamentos/profissional/me`, o
+  profissional cai no modo restrito (sem nome do paciente e sem ações).
 - Recuperação de senha ainda não existe no backend.
 - Notificações são locais; não há push enviado pelo servidor. Uma consulta
   cancelada pelo admin só atualiza os lembretes quando o app recarrega.

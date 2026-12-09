@@ -73,13 +73,15 @@ Abas: Início, Agenda, Horários, Consultas e Perfil. Dados em
 | `inicio.tsx` | `profissional/Painel.tsx` | Resumo do dia, próxima consulta e notificações | `GET /profissionais/{id}`, `GET /disponibilidades/profissional/{id}` |
 | `agenda.tsx` | `profissional/Painel.tsx` | Semana com os horários livres e reservados | idem |
 | `horarios.tsx` | `profissional/HorariosPerfil.tsx` | Cadastra, altera e exclui os próprios horários (data, início, fim, clínica) | `POST/PUT/DELETE /disponibilidades` |
-| `consultas.tsx` | `profissional/Painel.tsx` | Lista de consultas | `GET /agendamentos` (só admin: o app cai no modo restrito) |
-| `detalhes.tsx` | `profissional/Painel.tsx` | Detalhes da consulta; confirmar/cancelar só fora do modo restrito | — |
+| `consultas.tsx` | `profissional/Painel.tsx` | Lista de consultas com o nome do paciente | `GET /agendamentos/profissional/me` |
+| `detalhes.tsx` | `profissional/Painel.tsx` | Detalhes da consulta; **confirmar** (o paciente é notificado) e cancelar | `GET /agendamentos/{id}`, `PATCH /agendamentos/{id}/confirmar`, `PATCH /agendamentos/{id}/cancelar` |
 | `perfil.tsx` | `profissional/HorariosPerfil.tsx` | Dados do profissional, contato e sair | `PUT /profissionais/{id}` (só admin no backend) |
 
-**Modo restrito:** o backend não tem rota para o profissional listar as
-próprias consultas. Nesse caso o app monta as consultas a partir dos horários
-reservados, sem o nome do paciente e sem confirmar/cancelar.
+O profissional só vê, confirma e cancela consultas da própria agenda (o
+backend responde `403` nas de outro médico). **Modo restrito:** se o backend
+publicado ainda não tiver `GET /agendamentos/profissional/me`, o app monta as
+consultas a partir dos horários reservados, sem o nome do paciente e sem
+confirmar/cancelar.
 
 ## Administrador (`app/admin/`)
 

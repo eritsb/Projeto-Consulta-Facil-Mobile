@@ -1,7 +1,8 @@
 // Dados do painel do profissional, vindos da API (/api-docs).
 //
-// A API não tem filtro de agendamentos por profissional (só /agendamentos e /agendamentos/paciente/{id}),
-// então buscamos GET /agendamentos e filtramos aqui pelo id do profissional logado.
+// As consultas vêm de GET /agendamentos/profissional/me (agenda do profissional logado, com o nome do
+// paciente). Se o backend ainda não tiver essa rota, o painel entra no modo restrito: as consultas são
+// montadas a partir dos horários reservados, sem o nome do paciente e sem confirmar/cancelar.
 
 import type { Usuario } from './autenticacao';
 import { mapaDeEspecialidades } from './especialidades';
@@ -43,8 +44,8 @@ export type PainelProfissional = {
   profissional: ResumoProfissional;
   disponibilidades: DisponibilidadeProfissional[];
   agendamentos: AgendamentoProfissional[];
-  // true quando a API não deixa o profissional ler os agendamentos (GET /agendamentos é só do ADMIN no
-  // backend novo). Nesse caso as consultas vêm dos horários RESERVADO, sem nome do paciente e sem ações.
+  // true quando o backend ainda não tem GET /agendamentos/profissional/me. Nesse caso as consultas vêm
+  // dos horários RESERVADO, sem nome do paciente e sem ações.
   restrito: boolean;
 };
 
@@ -164,9 +165,9 @@ export async function carregarPainelProfissional(usuario: Usuario): Promise<Pain
   const [dadosProfissional, dadosDisponibilidades, dadosAgendamentos] = await Promise.all([
     buscar(`/profissionais/${idProfissional}`, token),
     buscar(`/disponibilidades/profissional/${idProfissional}`, token),
-    // 403: o backend não libera a lista de agendamentos para o perfil PROFISSIONAL
-    buscar('/agendamentos', token).catch((e) => {
-      if (e instanceof ErroApi && e.status === 403) return null;
+    // 404/403: backend sem a rota da agenda do profissional -> modo restrito
+    buscar('/agendamentos/profissional/me', token).catch((e) => {
+      if (e instanceof ErroApi && (e.status === 403 || e.status === 404)) return null;
       throw e;
     }),
   ]);
@@ -240,14 +241,16 @@ export async function buscarStatusAgendamento(id: number | string, token: string
   return status ? String(status).toUpperCase() : null;
 }
 
-// PUT /agendamentos/{id} com { status: 'CONFIRMADO' }
+const SO_DA_PROPRIA_AGENDA = { 403: 'Você só pode alterar consultas da sua própria agenda.' };
+
+// PATCH /agendamentos/{id}/confirmar: o paciente recebe a notificação de confirmação
 export function confirmarAgendamento(id: number | string, token: string | null) {
-  return enviar(`/agendamentos/${id}`, 'PUT', { status: 'CONFIRMADO' }, token, 'Não foi possível confirmar a consulta.');
+  return enviar(`/agendamentos/${id}/confirmar`, 'PATCH', null, token, 'Não foi possível confirmar a consulta.', SO_DA_PROPRIA_AGENDA);
 }
 
 // PATCH /agendamentos/{id}/cancelar
 export function cancelarAgendamento(id: number | string, token: string | null) {
-  return enviar(`/agendamentos/${id}/cancelar`, 'PATCH', null, token, 'Não foi possível cancelar a consulta.');
+  return enviar(`/agendamentos/${id}/cancelar`, 'PATCH', null, token, 'Não foi possível cancelar a consulta.', SO_DA_PROPRIA_AGENDA);
 }
 
 // ---------- Perfil ----------

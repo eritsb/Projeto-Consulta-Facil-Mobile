@@ -172,10 +172,19 @@ ADMIN em qualquer agenda; PROFISSIONAL só na própria (`403` na agenda de outro
   (`404` triagem inexistente, `403` de outro paciente, `409` já ligada a outra consulta).
 - `POST /audio/transcrever` (multipart, campo `audio`) → `{ texto }`.
 
+## Agenda do profissional
+
+- `GET /agendamentos/profissional/me` (PROFISSIONAL) → consultas da própria
+  agenda, com `paciente_nome`, especialidade, clínica e `status`.
+- `PATCH /agendamentos/{id}/confirmar` (PROFISSIONAL da consulta ou ADMIN) →
+  `CONFIRMADO` e notificação `AGENDAMENTO_CONFIRMADO` ao paciente; `403` em
+  consulta de outro médico, `409` se já confirmada, cancelada ou realizada.
+- `GET /agendamentos/{id}` e `PATCH /agendamentos/{id}/cancelar` também aceitam
+  o PROFISSIONAL, só nas consultas da própria agenda.
+
 ## Ainda não existentes no backend
 
 - `POST /recuperar-senha`
-- Rota para o profissional listar e confirmar as próprias consultas
 - Registro de token para push remoto (`/notificacoes` existe, mas o app ainda não usa)
 
 Ver `docs/integracoes-pendentes.md`.
