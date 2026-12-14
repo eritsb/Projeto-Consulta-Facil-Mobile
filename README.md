@@ -209,6 +209,7 @@ src/
   telas/                  telas por perfil: auth/, paciente/, profissional/, admin/
   tema/                   cores, alto contraste, tamanho da fonte e estilos
 docs/                     telas, contrato da API, integrações e QA
+relatorios-de-teste/      relatórios de testes de cada build
 ```
 
 Regras de camada: telas não chamam `fetch` diretamente (sempre por
@@ -246,6 +247,7 @@ Mais detalhes em `docs/integracoes-pendentes.md`.
 - `docs/api.md`: contrato dos endpoints do backend.
 - `docs/integracoes-pendentes.md`: o que já está integrado e o que falta.
 - `docs/qa.md`: roteiro de testes.
+- `relatorios-de-teste/`: resultados dos testes de cada build.
 - `AGENTS.md`: regras para quem contribui.
 - `CONTRIBUTING.md`: fluxo de branches, commits e PRs.
 
