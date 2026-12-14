@@ -69,13 +69,6 @@ com as contas de teste. Use o roteiro em [`docs/qa.md`](../docs/qa.md), seções
 8. Acessibilidade
 9. Erro, vazio e offline
 
-Anote os resultados (✅/❌) na tabela abaixo.
-
-## Registro de execução manual
-
-| Data | Aparelho / Android | Seção | Item | Resultado | Observação |
-| --- | --- | --- | --- | --- | --- |
-| | | | | | |
 
 ## Conclusão
 
